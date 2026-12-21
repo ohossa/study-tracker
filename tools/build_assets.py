@@ -237,19 +237,19 @@ def draw_preview(exams, fonts):
     for i, (dx, dy) in enumerate([(0, 0), (1, 0), (0, 1), (1, 1)]):
         x, y = 89 + dx * 15, 104 + dy * 15
         draw.rounded_rectangle((x, y, x + 11, y + 11), radius=2, fill="#cbb8ff" if i == 3 else PAPER)
-    draw.text((145, 117), "YEAR 3  /  2026–27", font=ImageFont.truetype(fonts["Bold"], 23), fill="#eaddff", anchor="lm")
+    draw.text((145, 117), "FIRST SEMESTER  /  2026–27", font=ImageFont.truetype(fonts["Bold"], 23), fill="#eaddff", anchor="lm")
     display = ImageFont.truetype(fonts["Display"], 142)
-    draw.text((75, 185), "Study", font=display, fill=PAPER, anchor="lt")
-    draw.text((75, 319), "Tracker.", font=display, fill=PAPER, anchor="lt")
-    draw.text((82, 499), "Urogenital & GIT", font=ImageFont.truetype(fonts["Regular"], 36), fill="#eaddff", anchor="lt")
+    draw.text((75, 185), "Year 3", font=display, fill=PAPER, anchor="lt")
+    draw.text((75, 319), "Finals", font=display, fill=PAPER, anchor="lt")
+    draw.text((82, 499), "Exam schedule & study checklists", font=ImageFont.truetype(fonts["Regular"], 30), fill="#eaddff", anchor="lt")
     draw.rounded_rectangle((626, 163, 1118, 467), radius=21, fill="#1b112f", outline="#523e79", width=2)
-    for i, exam in enumerate(exams):
+    for i, exam in enumerate(exams + read_additional_exams()):
         hue = exam["color"]
-        x0, y0 = 652 + i % 2 * 226, 213 + i // 2 * 118
+        x0, y0 = 652 + i % 2 * 226, 198 + i // 2 * 82
         total = sum(len(section["entries"]) for section in exam["sections"])
         for n in range(total):
             x, y = x0 + n % 13 * 16, y0 + n // 13 * 16
-            draw.rounded_rectangle((x, y, x + 11, y + 11), radius=2, fill=hue if n < 12 - i * 2 else "#403255")
+            draw.rounded_rectangle((x, y, x + 11, y + 11), radius=2, fill=hue if n < 8 else "#403255")
     image.save(ROOT / "assets" / "share-preview.png", optimize=True)
 
 

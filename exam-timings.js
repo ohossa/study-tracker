@@ -22,25 +22,13 @@ const ADDITIONAL_EXAMS = [
             "number": "1",
             "title": "Introduction & Twin Pillar",
             "subject": "Medical Ethics",
-            "reference": "PDF p. 3",
-            "resources": [
-              {
-                "title": "Moodle lecture",
-                "href": "https://asu2learn.asu.edu.eg/medicine-emp/mod/url/view.php?id=64639"
-              }
-            ]
+            "reference": "PDF p. 3"
           },
           {
             "number": "2",
             "title": "The Pillars of Fairness & Autonomy",
             "subject": "Medical Ethics",
-            "reference": "PDF p. 7",
-            "resources": [
-              {
-                "title": "Moodle lecture",
-                "href": "https://asu2learn.asu.edu.eg/medicine-emp/mod/url/view.php?id=64638"
-              }
-            ]
+            "reference": "PDF p. 7"
           }
         ]
       },
@@ -51,29 +39,13 @@ const ADDITIONAL_EXAMS = [
             "number": "3",
             "title": "Informed Consent",
             "subject": "Medical Ethics",
-            "reference": "PDF p. 13",
-            "resources": [
-              {
-                "title": "Moodle lecture",
-                "href": "https://asu2learn.asu.edu.eg/medicine-emp/mod/url/view.php?id=64711"
-              }
-            ]
+            "reference": "PDF p. 13"
           },
           {
             "number": "4",
             "title": "Confidentiality & Conflict of Interest",
             "subject": "Medical Ethics",
-            "reference": "PDF p. 17",
-            "resources": [
-              {
-                "title": "Confidentiality",
-                "href": "https://asu2learn.asu.edu.eg/medicine-emp/mod/url/view.php?id=64698"
-              },
-              {
-                "title": "Conflict of Interest",
-                "href": "https://asu2learn.asu.edu.eg/medicine-emp/mod/url/view.php?id=64699"
-              }
-            ]
+            "reference": "PDF p. 17"
           }
         ]
       },
@@ -84,25 +56,13 @@ const ADDITIONAL_EXAMS = [
             "number": "5",
             "title": "Legal Considerations of Medical and Surgical Practice",
             "subject": "Medical Ethics",
-            "reference": "PDF p. 23",
-            "resources": [
-              {
-                "title": "Moodle lecture",
-                "href": "https://asu2learn.asu.edu.eg/medicine-emp/mod/url/view.php?id=64767"
-              }
-            ]
+            "reference": "PDF p. 23"
           },
           {
             "number": "6",
             "title": "Duties and Obligations of the Physician",
             "subject": "Medical Ethics",
-            "reference": "PDF p. 30",
-            "resources": [
-              {
-                "title": "Moodle lecture",
-                "href": "https://asu2learn.asu.edu.eg/medicine-emp/mod/url/view.php?id=64768"
-              }
-            ]
+            "reference": "PDF p. 30"
           }
         ]
       },
@@ -113,37 +73,19 @@ const ADDITIONAL_EXAMS = [
             "number": "7",
             "title": "Ethical Issues of Genetics",
             "subject": "Medical Ethics",
-            "reference": "PDF p. 36",
-            "resources": [
-              {
-                "title": "Moodle lecture",
-                "href": "https://asu2learn.asu.edu.eg/medicine-emp/mod/url/view.php?id=64865"
-              }
-            ]
+            "reference": "PDF p. 36"
           },
           {
             "number": "8",
             "title": "Ethics at the Beginning of Life",
             "subject": "Medical Ethics",
-            "reference": "PDF p. 39",
-            "resources": [
-              {
-                "title": "Moodle lecture",
-                "href": "https://asu2learn.asu.edu.eg/medicine-emp/mod/url/view.php?id=64875"
-              }
-            ]
+            "reference": "PDF p. 39"
           },
           {
             "number": "9",
             "title": "Ethical Issues of End of Life",
             "subject": "Medical Ethics",
-            "reference": "PDF p. 47",
-            "resources": [
-              {
-                "title": "Moodle lecture",
-                "href": "https://asu2learn.asu.edu.eg/medicine-emp/mod/url/view.php?id=64864"
-              }
-            ]
+            "reference": "PDF p. 47"
           }
         ]
       }

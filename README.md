@@ -1,4 +1,4 @@
-# Year 3 Study Tracker
+# Year 3 Finals
 
 Use the [live checklist](https://ohossa.github.io/study-tracker/) or download the [Urogenital final checklist](https://ohossa.github.io/study-tracker/urogenital-final-checklist.pdf) or the [full checklist and timetable](https://ohossa.github.io/study-tracker/year-3-checklist.pdf).
 
@@ -11,7 +11,7 @@ Use the [live checklist](https://ohossa.github.io/study-tracker/) or download th
 | Medical Ethics | Nine textbook chapters | Wed, 20 Jan 2027 | 2:00–2:40 PM | 3:35–4:15 PM | 9 |
 | Research | Seven weekly lectures | Wed, 20 Jan 2027 | 2:50–3:20 PM | 4:25–4:55 PM | 7 |
 
-All times are in Cairo. Choose Session 1 or 2 above the exam cards. The picker works with a mouse, touch, and keyboard. Use the session you were assigned. The dates, two time windows and durations come from the supplied Year 3 first-semester timetable for 2026–27. The module coordinator confirmed that Urogenital Paper 1 covers Study Guide Part 2 and Paper 2 covers Study Guide Part 1. The GIT exam groupings follow the supplied checklist. Book references show cross-volume reading, and a current faculty scope notice is needed to confirm the GIT paper boundaries. The three separately scheduled urinary clinical sessions are listed for reference outside the final-paper checklist. The Research card opens the seven supplied weekly lectures in the shared checklist. Its checkmarks count toward both its card progress and overall progress. Medical Ethics groups all nine textbook chapters by the supplied Moodle teaching weeks. Chapter 4 keeps a single checkbox with both Moodle recordings linked.
+All times are in Cairo. Choose Session 1 or 2 above the exam cards. The picker works with a mouse, touch, and keyboard. Use the session you were assigned. The dates, two time windows and durations come from the supplied Year 3 first-semester timetable for 2026–27. The module coordinator confirmed that Urogenital Paper 1 covers Study Guide Part 2 and Paper 2 covers Study Guide Part 1. The GIT exam groupings follow the supplied checklist. Book references show cross-volume reading, and a current faculty scope notice is needed to confirm the GIT paper boundaries. The three separately scheduled urinary clinical sessions are listed for reference outside the final-paper checklist. The Research card opens the seven supplied weekly lectures in the shared checklist. Its checkmarks count toward both its card progress and overall progress. Medical Ethics groups all nine textbook chapters by teaching week.
 
 ## Marks and progress
 

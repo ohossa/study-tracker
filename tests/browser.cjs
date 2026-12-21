@@ -83,7 +83,7 @@ async function main() {
     assert.equal(await page.locator(".lecture-label input").count(), 42);
     await page.locator('[data-exam="medical-ethics"]').click();
     assert.equal(await page.locator(".lecture-label input").count(), 9);
-    assert.equal(await page.locator(".lecture-resources a").count(), 10);
+    assert.equal(await page.locator("#lecture-list a").count(), 0);
     assert.equal(await page.locator(".subject-group").count(), 4);
     assert.equal(await page.locator("#subject").isVisible(), false);
     await page.locator("#search").fill("conflict");

@@ -367,8 +367,6 @@ dialog p { color: var(--muted); font-size: .91rem; line-height: 1.5; }
 }
 
 .checklist-pdf { display: inline-flex; align-items: center; min-height: 44px; font-size: .85rem; margin-bottom: 8px; }
-.lecture-resources { display: flex; flex-wrap: wrap; gap: 0 14px; padding: 0 16px 4px 48px; }
-.lecture-resources a { display: inline-flex; align-items: center; min-height: 44px; font-size: .8rem; color: var(--violet-dark); text-underline-offset: 2px; }
 @media (max-width: 740px) {
   .toolbar:not(:has(#subject-filter[hidden])) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .toolbar:not(:has(#subject-filter[hidden])) .search { grid-column: 1 / -1; }

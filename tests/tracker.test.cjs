@@ -89,9 +89,11 @@ test("valid decimal scores use exact arithmetic and invalid input is identified"
 test("the share metadata points at a real image with the declared size", () => {
   const page = read("index.html");
   const png = readFileSync(resolve(__dirname, "../assets/share-preview.png"));
-  assert.match(page, /property="og:image" content="https:\/\/ohossa\.github\.io\/study-tracker\/assets\/share-preview\.png"/);
+  assert.match(page, /property="og:image" content="https:\/\/ohossa\.github\.io\/study-tracker\/assets\/share-preview\.png\?v=\d+"/);
   assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
   assert.doesNotMatch(page, /\bEMP\b/);
+  assert.match(page, /property="og:title" content="Year 3 Finals"/);
+  assert.match(page, /<h1 id="page-title">Year 3<br>Finals<\/h1>/);
 });
 
 test("Medical Ethics and Research timings match the January 20 notice", () => {
@@ -103,8 +105,10 @@ test("Medical Ethics and Research timings match the January 20 notice", () => {
   assert.deepEqual(extras[0].sections.map(section => section.entries.length), [2, 2, 2, 3]);
   const chapters = extras[0].sections.flatMap(section => section.entries);
   assert.deepEqual(chapters.map(entry => entry.number), ["1", "2", "3", "4", "5", "6", "7", "8", "9"]);
-  assert.deepEqual(chapters[3].resources.map(link => link.title), ["Confidentiality", "Conflict of Interest"]);
-  assert.equal(new Set(chapters.flatMap(entry => entry.resources.map(link => link.href))).size, 10);
+  assert.equal(chapters[3].title, "Confidentiality & Conflict of Interest");
+  for (const file of ["index.html", "app.js", "exam-timings.js", "checklist.js"]) {
+    assert.doesNotMatch(read(file), /asu2learn|moodle/i);
+  }
   assert.deepEqual(extras[1].sections[0].entries.map(entry => entry.number), ["1", "2", "3", "4", "5", "6", "7"]);
 });
 

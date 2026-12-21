@@ -274,18 +274,6 @@ function lectureRow(entry, boxes) {
   if (entry.reference) title.append(element("small", "book-reference", entry.reference));
   label.append(createCheckbox(keyFor(selected, entry)), element("span", "lecture-number", entry.number), title);
   row.append(label);
-  if (entry.resources) {
-    const resources = element("div", "lecture-resources");
-    for (const resource of entry.resources) {
-      const link = element("a", "", resource.title);
-      link.href = resource.href;
-      link.target = "_blank";
-      link.rel = "noopener";
-      link.setAttribute("aria-label", `${resource.title} for chapter ${entry.number} (opens in a new tab)`);
-      resources.append(link);
-    }
-    row.append(resources);
-  }
   if (boxes.length) {
     const options = element("div", "extra-options");
     for (const box of boxes) {
