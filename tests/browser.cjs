@@ -12,7 +12,7 @@ const files = new Map([
   ["icon.svg", "image/svg+xml"], ["assets/dm-sans.woff2", "font/woff2"],
   ["assets/instrument-serif.woff2", "font/woff2"], ["assets/share-preview.png", "image/png"],
   ["year-3-checklist.pdf", "application/pdf"], ["urogenital-final-checklist.pdf", "application/pdf"],
-  ...["checklist", "exam-timings", "theme", "app", "marks-presets", "marks-rules", "marks-ui", "sw"]
+  ...["checklist", "exam-timings", "timeline", "theme", "app", "marks-presets", "marks-rules", "marks-ui", "sw"]
     .map(name => [`${name}.js`, "text/javascript"])
 ]);
 const researchCard = '[data-exam="research"]';
@@ -68,6 +68,7 @@ async function main() {
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
     page.setDefaultTimeout(7000);
+    await page.clock.setFixedTime(new Date("2026-12-21T12:00:00Z"));
     await page.goto(base);
     await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
     await page.evaluate(() => document.fonts.ready);
@@ -101,6 +102,15 @@ async function main() {
     await page.locator('[data-check="medical-ethics/4"]').uncheck();
     assert.equal(await page.locator(".hero a").count(), 0);
     assert.equal(await page.locator(".exam-card").count(), 6);
+    assert.equal(await page.locator(".timeline-day").count(), 5);
+    for (const [exam, book] of [["git-1", "Book 1"], ["git-2", "Book 2"]]) {
+      assert.equal(await page.locator(`[data-exam="${exam}"] .card-scope`).innerText(), book);
+      await page.locator(`[data-exam="${exam}"]`).click();
+      assert.equal(await page.locator("#selected-book").innerText(), book);
+    }
+    assert.equal(await page.locator(".timeline-day").last().locator(".exam-card").count(), 2);
+    assert.match(await page.locator("#timeline-next").innerText(), /Urogenital 1/);
+    assert.equal(await page.locator("#timeline-countdown").innerText(), "9 days left");
     await page.locator(researchCard).click();
     assert.equal(new URL(page.url()).hash, "#research");
     assert.equal(await page.locator("#selected-title").innerText(), "Research");
@@ -121,7 +131,9 @@ async function main() {
     assert.equal(await page.getByRole("checkbox", { name: /Acute kidney injury/ }).count(), 1);
     assert.equal(await page.getByRole("checkbox", { name: /Renal radiology/ }).count(), 0);
     await page.locator('[data-exam="git-1"]').click();
-    assert.equal(await page.locator(".book-reference").count(), 12);
+    assert.equal(await page.locator(".page-reference").count(), 46);
+    assert.equal(await page.locator(".page-reference").filter({ hasText: "Book 1 · pp. 141–145" }).count(), 1);
+    assert.equal(await page.locator(".page-reference").filter({ hasText: "Book 2 · pp. 214–216" }).count(), 1);
     assert.equal(await page.locator("#scope-note").isVisible(), true);
     await page.locator('[data-exam="uro-1"]').click();
     await page.setViewportSize({ width: 635, height: 724 });

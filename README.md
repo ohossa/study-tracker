@@ -6,12 +6,18 @@ Use the [live checklist](https://ohossa.github.io/study-tracker/) or download th
 | --- | --- | --- | --- | --- | ---: |
 | Urogenital 1 | Book 2 · Genital system | Wed, 30 Dec 2026 | 9:00–10:25 AM | 10:40 AM–12:05 PM | 45 |
 | Urogenital 2 | Book 1 · Urinary system | Mon, 4 Jan 2027 | 9:00–10:00 AM | 10:15–11:15 AM | 44 |
-| GIT 1 | Books 1 & 2 · Upper GIT & liver basics | Sat, 9 Jan 2027 | 1:00–2:05 PM | 2:20–3:25 PM | 45 |
-| GIT 2 | Mainly Book 2 · Hepatobiliary, small & large intestine | Sat, 16 Jan 2027 | 9:00–11:05 AM | 11:20 AM–1:25 PM | 51 |
+| GIT 1 | Book 1 | Sat, 9 Jan 2027 | 1:00–2:05 PM | 2:20–3:25 PM | 45 |
+| GIT 2 | Book 2 | Sat, 16 Jan 2027 | 9:00–11:05 AM | 11:20 AM–1:25 PM | 51 |
 | Medical Ethics | Nine textbook chapters | Wed, 20 Jan 2027 | 2:00–2:40 PM | 3:35–4:15 PM | 9 |
 | Research | Seven weekly lectures | Wed, 20 Jan 2027 | 2:50–3:20 PM | 4:25–4:55 PM | 7 |
 
-All times are in Cairo. Choose Session 1 or 2 above the exam cards. The picker works with a mouse, touch, and keyboard. Use the session you were assigned. The dates, two time windows and durations come from the supplied Year 3 first-semester timetable for 2026–27. The module coordinator confirmed that Urogenital Paper 1 covers Study Guide Part 2 and Paper 2 covers Study Guide Part 1. The GIT exam groupings follow the supplied checklist. Book references show cross-volume reading, and a current faculty scope notice is needed to confirm the GIT paper boundaries. The dated clinical lists add genital tract infection, renal radiology, and renal history and examination on 30 December, and acute kidney injury, chronic kidney disease, and urinary tract infection on 4 January. The clinical notice numbers its papers separately from the main timetable. The Research card opens the seven supplied weekly lectures in the shared checklist. Its checkmarks count toward both its card progress and overall progress. Medical Ethics groups all nine textbook chapters by teaching week.
+All times are in Cairo. Choose Session 1 or 2 above the exam timeline. The next exam and the days left use the Cairo calendar and the selected session. The picker works with a mouse, touch, and keyboard. Use the session you were assigned. The dates, two time windows and durations come from the supplied Year 3 first-semester timetable for 2026–27. The module coordinator confirmed that Urogenital Paper 1 covers Study Guide Part 2 and Paper 2 covers Study Guide Part 1. GIT 1 covers Book 1 and GIT 2 covers Book 2. The lecture rows and their cross-volume reading references come from the provisional student checklist. The dated clinical lists add genital tract infection, renal radiology, and renal history and examination on 30 December, and acute kidney injury, chronic kidney disease, and urinary tract infection on 4 January. The clinical notice numbers its papers separately from the main timetable. The Research card opens the seven supplied weekly lectures in the shared checklist. Its checkmarks count toward both its card progress and overall progress. Medical Ethics groups all nine textbook chapters by teaching week.
+
+## Textbook page references
+
+The labels use printed pages from the Urogenital Module Textbook (4th edition, Parts 1 and 2), GIT Module Textbook (5th edition, Parts 1 and 2), and the supplied Medical Ethics textbook. A range can identify a shared reading section. Where a lecture covers material in both GIT books, each reading shows its own book and pages. Clinical and Research entries have no printed reference in these sources.
+
+When editing a reading, verify the topic and printed folio in the named edition. GIT Part 2 continues the numbering from Part 1 and has an unnumbered divider between printed pages 319 and 320. Use the printed folios for the `reading` entries in `checklist.js`.
 
 ## Marks and progress
 

@@ -92,7 +92,8 @@ def draw_pdf(exams, fonts, filename, *, include_timetable):
         label(page, "Year 3 exam checklist  /  2026–27" if include_timetable else f"Urogenital final  /  Paper {index}", margin + 31, height - 60, 9, "Bold", "#ece3ff")
         label(page, exam["name"], margin + 17, height - 109, 42, "Display", PAPER)
         book = exam.get("bookLabel") or f'Study Guide Part {exam["book"]}'
-        label(page, f'{book} · {exam["scope"]}', margin + 18, height - 130, 10, "Regular", "#ece3ff")
+        subtitle = " · ".join(filter(None, (book, exam["scope"])))
+        label(page, subtitle, margin + 18, height - 130, 10, "Regular", "#ece3ff")
         color(page, PALE)
         page.roundRect(margin, height - 207, inner, 50, 7, fill=1, stroke=0)
         date = datetime.fromisoformat(exam["sessions"][0][0]).astimezone(CAIRO)
@@ -152,10 +153,6 @@ def draw_pdf(exams, fonts, filename, *, include_timetable):
                     page.line(x + 1, top + 1.5, x + column - 1, top + 1.5)
                 top -= 3
             assert top > 62, f"Content exceeds printable page for {exam['name']}."
-        if exam["id"] == "git-1":
-            label(page, "Book 2 readings: 15, 20, 29, 33, 38–41 and 43–45. Lecture 32 uses both books.", margin, 68, 8.1, "Bold", VIOLET)
-        if exam["id"] == "git-2":
-            label(page, "Lecture 51 uses both books.", margin, 68, 8.1, "Bold", VIOLET)
         if exam["id"].startswith("git") and "scopeNote" in exam:
             label(page, exam["scopeNote"], margin, 55, 8.1, "Regular", MUTED)
         page.setStrokeColor(HexColor(LINE))

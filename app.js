@@ -145,8 +145,9 @@ function sessionDates(exam) {
   return exam.sessions[progress.session - 1].map(value => new Date(value));
 }
 
-function bookLabel(exam) {
-  return exam.bookLabel ?? `Book ${exam.book}`;
+function examScope(exam) {
+  const book = exam.book ? exam.bookLabel ?? `Book ${exam.book}` : "";
+  return [book, exam.scope].filter(Boolean).join(" · ");
 }
 
 function timingRange(session) {
@@ -170,14 +171,37 @@ function updateSessionTimes() {
   for (const exam of checklistExams) {
     const card = document.querySelector(`[data-exam="${exam.id}"]`);
     const [start, end] = sessionDates(exam);
-    const [date, from, to] = card.querySelectorAll("time");
-    date.dateTime = exam.sessions[0][0].slice(0, 10);
-    date.textContent = dateFormat.format(start);
+    const [from, to] = card.querySelectorAll("time");
     from.dateTime = exam.sessions[progress.session - 1][0];
     from.textContent = timeFormat.format(start).toUpperCase();
     to.dateTime = exam.sessions[progress.session - 1][1];
     to.textContent = timeFormat.format(end).toUpperCase();
   }
+  updateTimeline();
+}
+
+function updateTimeline() {
+  const timeline = examTimeline(checklistExams, progress.session);
+  const next = timeline.find(item => item.status !== "finished");
+  for (const item of timeline) {
+    const card = document.querySelector(`[data-exam="${item.exam.id}"]`);
+    const status = card.querySelector(".timeline-status");
+    card.dataset.timing = item.status;
+    card.dataset.next = String(item === next);
+    status.textContent = { active: "In progress", today: "Today", finished: "Finished" }[item.status]
+      ?? `${item.days} ${item.days === 1 ? "day" : "days"} left`;
+  }
+  const context = byId("timeline-context");
+  const title = byId("timeline-next");
+  const countdown = byId("timeline-countdown");
+  context.textContent = next?.status === "active" ? "Under way" : next ? "Next exam" : "First semester";
+  title.textContent = next
+    ? `${next.exam.name} · ${dateFormat.format(next.start)}`
+    : "All scheduled exams have ended";
+  const label = next?.status === "active" ? "In progress"
+    : next?.status === "today" ? `Today at ${timeFormat.format(next.start).toUpperCase()}`
+    : next ? `${next.days} ${next.days === 1 ? "day" : "days"} left` : "";
+  if (countdown.textContent !== label) countdown.textContent = label;
 }
 
 function isChecked(key) {
@@ -189,7 +213,19 @@ function countCompleted(exam, entries = entriesByExam.get(exam.id)) {
 }
 
 function buildOverview() {
-  for (const exam of checklistExams) {
+  let previousDate;
+  let cards;
+  for (const { exam, start } of examTimeline(checklistExams, 1)) {
+    const dateKey = exam.sessions[0][0].slice(0, 10);
+    if (dateKey !== previousDate) {
+      const day = element("li", "timeline-day");
+      const date = element("time", "timeline-date", dateFormat.format(start));
+      date.dateTime = dateKey;
+      cards = element("div", "timeline-cards");
+      day.append(date, cards);
+      byId("exams").append(day);
+      previousDate = dateKey;
+    }
     const count = entriesByExam.get(exam.id).length;
     const card = element("button", "exam-card");
     card.type = "button";
@@ -199,16 +235,17 @@ function buildOverview() {
     bar.max = count;
     bar.setAttribute("aria-label", `${exam.name} progress`);
     const schedule = element("span", "card-schedule");
-    schedule.append(element("time", "card-date"), timingRange());
+    schedule.append(timingRange());
     card.append(
       element("span", "card-title", exam.name),
-      element("span", "card-scope", exam.book ? `${bookLabel(exam)} · ${exam.scope}` : exam.scope),
+      element("span", "timeline-status"),
+      element("span", "card-scope", examScope(exam)),
       schedule,
       bar,
       element("span", "card-count")
     );
     card.addEventListener("click", () => openChecklist(exam));
-    byId("exams").append(card);
+    cards.append(card);
     const matrix = element("div", "matrix-unit");
     matrix.style.setProperty("--swatch", exam.color);
     for (const entry of entriesByExam.get(exam.id)) {
@@ -258,7 +295,7 @@ function updateOverview() {
 
 function selectExam(exam) {
   selected = exam;
-  byId("selected-book").textContent = exam.book ? `${bookLabel(exam)} · ${exam.scope}` : exam.scope;
+  byId("selected-book").textContent = examScope(exam);
   byId("selected-title").textContent = exam.name;
   byId("checklist-pdf").hidden = !exam.id.startsWith("uro-");
   const note = byId("scope-note");
@@ -270,6 +307,12 @@ function selectExam(exam) {
   if (subjects.includes("Anatomy")) subjects[subjects.indexOf("Anatomy")] = "Anatomy & Embryology";
   byId("subject-filter").hidden = subjects.length < 2;
   byId("subject").replaceChildren(new Option("All subjects", ""), ...subjects.map(subject => new Option(subject)));
+  const readingNote = byId("reading-note");
+  const hasPages = entriesByExam.get(exam.id).some(entry => entry.reading || entry.reference?.startsWith("Book p."));
+  readingNote.hidden = !hasPages;
+  readingNote.textContent = hasPages
+    ? "Use the printed page number in your study guide. Lectures taught from a shared section can have the same page range."
+    : "";
   renderLectures();
   updateOverview();
 }
@@ -286,7 +329,17 @@ function lectureRow(entry, boxes) {
   const row = element("div", "lecture-row");
   const label = element("label", "lecture-label");
   const title = element("span", "lecture-title", entry.title);
-  if (entry.reference) title.append(element("small", "book-reference", entry.reference));
+  if (entry.reading) {
+    const references = element("span", "reading-references");
+    for (const { book, pages, topic } of entry.reading) {
+      const pageLabel = /^\d+$/.test(pages) ? "p." : "pp.";
+      const label = `${topic ? `${topic} · ` : ""}Book ${book} · ${pageLabel} ${pages}`;
+      references.append(element("small", "page-reference", label));
+    }
+    title.append(references);
+  } else if (entry.reference) {
+    title.append(element("small", "page-reference", entry.reference));
+  }
   label.append(createCheckbox(keyFor(selected, entry)), element("span", "lecture-number", entry.number), title);
   row.append(label);
   const originatingPaper = savedPaper(selected, entry);
@@ -578,6 +631,10 @@ readSavedProgress();
 buildOverview();
 selectExam(selected);
 showSaveStatus();
+window.setInterval(updateTimeline, 30000);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) updateTimeline();
+});
 
 if ("serviceWorker" in navigator && ["http:", "https:"].includes(location.protocol)) {
   const worker = navigator.serviceWorker;

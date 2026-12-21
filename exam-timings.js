@@ -22,13 +22,13 @@ const ADDITIONAL_EXAMS = [
             "number": "1",
             "title": "Introduction & Twin Pillar",
             "subject": "Medical Ethics",
-            "reference": "PDF p. 3"
+            "reference": "Book p. 1"
           },
           {
             "number": "2",
             "title": "The Pillars of Fairness & Autonomy",
             "subject": "Medical Ethics",
-            "reference": "PDF p. 7"
+            "reference": "Book p. 4"
           }
         ]
       },
@@ -39,13 +39,13 @@ const ADDITIONAL_EXAMS = [
             "number": "3",
             "title": "Informed Consent",
             "subject": "Medical Ethics",
-            "reference": "PDF p. 13"
+            "reference": "Book p. 9"
           },
           {
             "number": "4",
             "title": "Confidentiality & Conflict of Interest",
             "subject": "Medical Ethics",
-            "reference": "PDF p. 17"
+            "reference": "Book p. 12"
           }
         ]
       },
@@ -56,13 +56,13 @@ const ADDITIONAL_EXAMS = [
             "number": "5",
             "title": "Legal Considerations of Medical and Surgical Practice",
             "subject": "Medical Ethics",
-            "reference": "PDF p. 23"
+            "reference": "Book p. 17"
           },
           {
             "number": "6",
             "title": "Duties and Obligations of the Physician",
             "subject": "Medical Ethics",
-            "reference": "PDF p. 30"
+            "reference": "Book p. 23"
           }
         ]
       },
@@ -73,19 +73,19 @@ const ADDITIONAL_EXAMS = [
             "number": "7",
             "title": "Ethical Issues of Genetics",
             "subject": "Medical Ethics",
-            "reference": "PDF p. 36"
+            "reference": "Book p. 28"
           },
           {
             "number": "8",
             "title": "Ethics at the Beginning of Life",
             "subject": "Medical Ethics",
-            "reference": "PDF p. 39"
+            "reference": "Book p. 30"
           },
           {
             "number": "9",
             "title": "Ethical Issues of End of Life",
             "subject": "Medical Ethics",
-            "reference": "PDF p. 47"
+            "reference": "Book p. 37"
           }
         ]
       }

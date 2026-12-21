@@ -24,6 +24,7 @@
   <script defer src="./exam-timings.js"></script>
   <script defer src="./marks-presets.js"></script>
   <script defer src="./marks-rules.js"></script>
+  <script defer src="./timeline.js"></script>
   <script defer src="./app.js"></script>
 </head>
 <body>
@@ -66,7 +67,7 @@
 
     <section class="exam-section" aria-labelledby="exam-heading">
       <div class="section-label">
-        <h2 id="exam-heading">Your exams</h2>
+        <h2 id="exam-heading">Exam timeline</h2>
         <div class="exam-actions">
           <span>Cairo time</span>
           <div class="session-picker" id="session-picker">
@@ -78,7 +79,13 @@
           </div>
         </div>
       </div>
-      <nav class="exam-grid" id="exams" aria-label="Select an exam"></nav>
+      <div class="timeline-summary">
+        <div><span id="timeline-context"></span><strong id="timeline-next"></strong></div>
+        <p id="timeline-countdown" aria-live="polite"></p>
+      </div>
+      <nav aria-label="Select an exam">
+        <ol class="exam-timeline" id="exams" role="list"></ol>
+      </nav>
     </section>
 
     <section class="checklist" id="checklist" aria-labelledby="selected-title" tabindex="-1">
@@ -91,6 +98,7 @@
         <button class="primary" id="extras-open" type="button"><span aria-hidden="true">+</span> Customize boxes</button>
       </header>
       <p class="scope-note" id="scope-note" hidden></p>
+      <p class="reading-note" id="reading-note" hidden></p>
       <a class="print-link checklist-pdf" id="checklist-pdf" href="./urogenital-final-checklist.pdf" download hidden>Urogenital checklist PDF</a>
       <div class="toolbar">
         <label class="search">

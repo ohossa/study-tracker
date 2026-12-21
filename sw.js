@@ -12,6 +12,7 @@ const assets = [
   "theme.js",
   "exam-timings.js",
   "app.js",
+  "timeline.js",
   "marks-presets.js",
   "marks-rules.js",
   "marks-ui.js",

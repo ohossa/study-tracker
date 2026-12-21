@@ -8,6 +8,8 @@ const { evaluateMarks, scoreInCents } = require("../marks-rules.js");
 const read = name => readFileSync(resolve(__dirname, "..", name), "utf8");
 const exams = JSON.parse(read("checklist.js").trim().slice("const EXAMS = ".length, -1));
 const [uro, git] = presets;
+const { examTimeline } = require("../timeline.js");
+const extras = JSON.parse(read("exam-timings.js").trim().slice("const ADDITIONAL_EXAMS = ".length, -1));
 
 test("the paper scopes contain all 179 numbered lectures and six dated clinical topics", () => {
   assert.deepEqual(exams.map(exam => [exam.name, exam.book]), [
@@ -103,7 +105,6 @@ test("the share metadata points at a real image with the declared size", () => {
 });
 
 test("Medical Ethics and Research timings match the January 20 notice", () => {
-  const extras = JSON.parse(read("exam-timings.js").trim().slice("const ADDITIONAL_EXAMS = ".length, -1));
   assert.deepEqual(extras.map(exam => exam.sessions.flat().map(value => value.slice(0, 16))), [
     ["2027-01-20T14:00", "2027-01-20T14:40", "2027-01-20T15:35", "2027-01-20T16:15"],
     ["2027-01-20T14:50", "2027-01-20T15:20", "2027-01-20T16:25", "2027-01-20T16:55"]
@@ -111,6 +112,7 @@ test("Medical Ethics and Research timings match the January 20 notice", () => {
   assert.deepEqual(extras[0].sections.map(section => section.entries.length), [2, 2, 2, 3]);
   const chapters = extras[0].sections.flatMap(section => section.entries);
   assert.deepEqual(chapters.map(entry => entry.number), ["1", "2", "3", "4", "5", "6", "7", "8", "9"]);
+  assert.deepEqual(chapters.map(entry => entry.reference), [1, 4, 9, 12, 17, 23, 28, 30, 37].map(page => `Book p. ${page}`));
   assert.equal(chapters[3].title, "Confidentiality & Conflict of Interest");
   for (const file of ["index.html", "app.js", "exam-timings.js", "checklist.js"]) {
     assert.doesNotMatch(read(file), /asu2learn|moodle/i);
@@ -125,11 +127,52 @@ test("GIT cross-volume readings and Urogenital study-guide assignments remain vi
   for (const [examIndex, number] of [[2, "32"], [3, "51"]]) {
     const entry = exams[examIndex].sections.flatMap(section => section.entries).find(item => item.number === number);
     assert.equal(entry.reference, "Books 1 & 2");
-    assert.match(exams[examIndex].scopeNote, /Confirm the final lecture scope/);
+    assert.equal(exams[examIndex].bookLabel, `Book ${examIndex - 1}`);
+    assert.match(exams[examIndex].scopeNote, /The lecture list is a draft/);
   }
   assert.match(exams[0].scopeNote, /Paper 1 covers Study Guide Part 2, confirmed/);
   assert.match(exams[1].scopeNote, /Paper 2 covers Study Guide Part 1, confirmed/);
   assert.ok(exams.slice(0, 2).every(exam => exam.sections.at(-1).name === "Clinical"));
+});
+
+test("numbered lectures have printed page references for their study guides", () => {
+  const lecture = (examIndex, number) => exams[examIndex].sections.flatMap(section => section.entries)
+    .find(entry => entry.number === number);
+  for (const exam of exams) {
+    for (const entry of exam.sections.flatMap(section => section.entries)) {
+      if (entry.number.startsWith("C")) {
+        assert.equal(entry.reading, undefined);
+        continue;
+      }
+      assert.ok(entry.reading.length > 0);
+      for (const { book, pages } of entry.reading) {
+        assert.ok([1, 2].includes(book));
+        for (const span of pages.split(", ")) {
+          assert.match(span, /^[1-9]\d*(–[1-9]\d*)?$/);
+          const [start, end = start] = span.split("–").map(Number);
+          assert.ok(start <= end);
+        }
+      }
+    }
+  }
+  assert.deepEqual(lecture(0, "39").reading, [{ book: 2, pages: "1–14" }]);
+  assert.deepEqual(lecture(2, "32").reading.map(({ book, pages }) => [book, pages]), [[1, "141–145"], [2, "214–216"]]);
+  assert.deepEqual(lecture(3, "61").reading, [{ book: 2, pages: "317–319" }]);
+});
+
+test("the exam timeline uses Cairo midnight, the active session, and exam end times", () => {
+  const all = [...exams, ...extras];
+  const at = (iso, session = 1) => examTimeline(all, session, new Date(iso));
+  const next = rows => rows.find(item => item.status !== "finished")?.exam.id;
+  const [today] = at("2026-12-29T22:30:00Z");
+  assert.equal(today.days, 0);
+  assert.equal(today.status, "today");
+  assert.equal(at("2026-12-30T07:00:00Z")[0].status, "active");
+  assert.equal(at("2026-12-30T07:00:00Z", 2)[0].status, "today");
+  assert.equal(next(at("2026-12-30T08:25:00Z")), "uro-2");
+  assert.equal(next(at("2027-01-20T12:45:00Z")), "research");
+  assert.equal(next(at("2027-01-20T12:45:00Z", 2)), "medical-ethics");
+  assert.equal(next(at("2027-01-20T14:55:00Z", 2)), undefined);
 });
 
 test("the document identifies its offline release", () => {
