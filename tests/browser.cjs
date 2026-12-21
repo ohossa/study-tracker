@@ -17,7 +17,7 @@ const files = new Map([
 const researchCard = '[data-exam="research"]';
 const first = '[data-check="uro-1/39"]';
 const schedules2 = [
-  "10:40 AM–12:05 PM", "10:15 AM–11:15 AM", "2:20 PM–3:25 PM", "11:20 AM–1:25 PM", "4:25 PM–4:55 PM"
+  "10:40 AM–12:05 PM", "10:15 AM–11:15 AM", "2:20 PM–3:25 PM", "11:20 AM–1:25 PM", "3:35 PM–4:15 PM", "4:25 PM–4:55 PM"
 ];
 
 async function scan(page) {
@@ -43,9 +43,9 @@ async function main() {
     if (file === "sw.js") {
       // Simulate a legacy worker that normally waits for open tabs to close.
       const script = content.toString();
-      response.end(nextRelease ? script.replace(/v\d+`;/, "upgrade-test`;") : script.replace("await self.skipWaiting();", ""));
+      response.end(nextRelease ? script.replace(/const RELEASE = (\d+);/, (_, release) => `const RELEASE = ${Number(release) + 1};`) : script.replace("await self.skipWaiting();", ""));
     } else if (nextRelease && (!file || file === "index.html")) {
-      response.end(content.toString().replace("<html ", '<html data-test-release="updated" '));
+      response.end(content.toString().replace(/data-release="(\d+)"/, (_, release) => `data-release="${Number(release) + 1}" data-test-release="updated"`));
     } else {
       response.end(content);
     }
@@ -81,11 +81,20 @@ async function main() {
     assert.equal(await page.locator(".theme-orb").evaluate(orb => getComputedStyle(orb).transitionDuration), "0s");
     await page.emulateMedia({ reducedMotion: "no-preference", colorScheme: "light" });
     assert.equal(await page.locator(".lecture-label input").count(), 42);
-    assert.deepEqual(await page.locator(".other-exam .card-range").allTextContents(), [
-      "2:00 PM–2:40 PM", "3:35 PM–4:15 PM"
-    ]);
-    assert.equal(await page.locator(".hero a").count(), 1);
-    assert.equal(await page.locator(".exam-card").count(), 5);
+    await page.locator('[data-exam="medical-ethics"]').click();
+    assert.equal(await page.locator(".lecture-label input").count(), 9);
+    assert.equal(await page.locator(".lecture-resources a").count(), 10);
+    assert.equal(await page.locator(".subject-group").count(), 4);
+    assert.equal(await page.locator("#subject").isVisible(), false);
+    await page.locator("#search").fill("conflict");
+    assert.equal(await page.locator(".lecture-label input").count(), 1);
+    await page.locator("#search").fill("");
+    await page.locator('[data-check="medical-ethics/4"]').check();
+    await page.reload();
+    assert.equal(await page.locator('[data-check="medical-ethics/4"]').isChecked(), true);
+    await page.locator('[data-check="medical-ethics/4"]').uncheck();
+    assert.equal(await page.locator(".hero a").count(), 0);
+    assert.equal(await page.locator(".exam-card").count(), 6);
     await page.locator(researchCard).click();
     assert.equal(new URL(page.url()).hash, "#research");
     assert.equal(await page.locator("#selected-title").innerText(), "Research");
@@ -93,7 +102,7 @@ async function main() {
     assert.equal(await page.locator(researchCard).getAttribute("aria-current"), "true");
     await page.locator('[data-check="research/7"]').check();
     assert.equal(await page.locator(`${researchCard} .card-count`).innerText(), "1 / 7 done");
-    assert.equal(await page.locator("#overall-count").innerText(), "1 / 186");
+    assert.equal(await page.locator("#overall-count").innerText(), "1 / 195");
     assert.equal(await page.locator('#matrix [data-lecture="research/7"]').getAttribute("class"), "marked");
     await page.reload();
     assert.equal(await page.locator('[data-check="research/7"]').isChecked(), true);
@@ -108,9 +117,18 @@ async function main() {
     assert.equal(await page.locator(".book-reference").count(), 12);
     assert.equal(await page.locator("#scope-note").isVisible(), true);
     await page.locator('[data-exam="uro-1"]').click();
+    await page.setViewportSize({ width: 635, height: 724 });
+    assert.ok((await page.locator("#search").boundingBox()).width >= 400);
+    await page.locator("#subject").selectOption({ label: "Anatomy & Embryology" });
+    assert.equal(await page.locator(".lecture-label input").count(), 10);
+    await page.locator("#status").selectOption("done");
+    assert.equal(await page.locator(".lecture-label input").count(), 0);
+    await page.locator("#status").selectOption("");
+    await page.locator("#subject").selectOption("");
+    await page.setViewportSize({ width: 1440, height: 1050 });
     await page.evaluate(() => scrollTo(0, 0));
     assert.deepEqual(await page.locator(".exam-card .card-range").allTextContents(), [
-      "9:00 AM–10:25 AM", "9:00 AM–10:00 AM", "1:00 PM–2:05 PM", "9:00 AM–11:05 AM", "2:50 PM–3:20 PM"
+      "9:00 AM–10:25 AM", "9:00 AM–10:00 AM", "1:00 PM–2:05 PM", "9:00 AM–11:05 AM", "2:00 PM–2:40 PM", "2:50 PM–3:20 PM"
     ]);
 
     const legacy = Buffer.from(JSON.stringify({
@@ -177,12 +195,19 @@ async function main() {
     const secondTab = await context.newPage();
     await secondTab.goto(base);
     await secondTab.waitForFunction(() => navigator.serviceWorker.controller !== null);
+    await page.bringToFront();
+    await page.getByRole("button", { name: "Progress backup" }).click();
+    const workerChanged = page.evaluate(() => new Promise(resolve => {
+      navigator.serviceWorker.addEventListener("controllerchange", () => resolve(), { once: true });
+    }));
     nextRelease = true;
     await page.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
-    await page.locator("#reload-update").waitFor();
+    await workerChanged;
     assert.equal(secondTab.isClosed(), false);
-    await page.locator("#reload-update").click();
-    await page.waitForFunction(() => document.documentElement.dataset.testRelease === "updated");
+    assert.equal(await page.locator("#backup-dialog").isVisible(), true);
+    assert.equal(await page.locator("html").getAttribute("data-test-release"), null);
+    await page.getByRole("button", { name: "Close progress backup" }).click();
+    await page.waitForFunction(() => document.documentElement.dataset.testRelease === "updated", null, { timeout: 10000 });
     assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
     assert.equal(await page.locator('[data-check="research/7"]').isChecked(), true);
     await context.close();
@@ -198,9 +223,12 @@ async function main() {
     await mobile.locator("#session-toggle").tap();
     await mobile.getByRole("button", { name: "Session 2", exact: true }).tap();
     assert.deepEqual(await mobile.locator(".exam-card .card-range").allTextContents(), schedules2);
-    for (const width of [320, 390, 590, 768]) {
+    await mobile.locator(researchCard).tap();
+    assert.equal(await mobile.locator("#subject").isVisible(), false);
+    for (const width of [320, 390, 590, 635, 768]) {
       await mobile.setViewportSize({ width, height: 900 });
       assert.equal(await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `overflow at ${width}px`);
+      assert.ok((await mobile.locator("#search").boundingBox()).width >= 210, `search space at ${width}px`);
     }
     await mobile.setViewportSize({ width: 390, height: 844 });
     await mobile.evaluate(() => document.fonts.ready);

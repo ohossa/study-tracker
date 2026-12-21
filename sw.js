@@ -2,7 +2,8 @@
 
 const scope = self.registration.scope;
 const cachePrefix = `emp-study-tracker:${scope}:`;
-const cacheName = `${cachePrefix}v5`;
+const RELEASE = 6;
+const cacheName = `${cachePrefix}v${RELEASE}`;
 const home = new URL("index.html", scope).href;
 const assets = [
   "index.html",
@@ -39,6 +40,10 @@ self.addEventListener("activate", event => {
       .map(name => caches.delete(name)));
     await self.clients.claim();
   })());
+});
+
+self.addEventListener("message", event => {
+  if (event.data === "tracker-release") event.source?.postMessage({ type: "tracker-release", release: RELEASE });
 });
 
 self.addEventListener("fetch", event => {

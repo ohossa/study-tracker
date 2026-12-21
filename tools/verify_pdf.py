@@ -45,13 +45,20 @@ def main():
             assert exam["name"] in schedule_text
             for session in exam["sessions"]:
                 assert " – ".join(map(time_label, session)) in schedule_text
-        research = next(exam for exam in additional if exam.get("id") == "research")
-        research_boxes = [drawing for drawing in schedule_page.get_drawings()
-                          if abs(drawing["rect"].width - 10) < .01 and abs(drawing["rect"].height - 10) < .01]
-        assert len(research_boxes) == 7
-        for entry in research["sections"][0]["entries"]:
-            assert entry["title"] in schedule_text
-        print("Verified five Year 3 pages, all twelve session windows, and 186 one-checkbox rows.")
+        boxes = sorted(
+            (drawing["rect"] for drawing in schedule_page.get_drawings()
+             if abs(drawing["rect"].width - 10) < .01 and abs(drawing["rect"].height - 10) < .01),
+            key=lambda box: (round(box.x0), box.y0),
+        )
+        entries = [entry for exam in additional for section in exam["sections"] for entry in section["entries"]]
+        assert len(boxes) == len(entries) == 16
+        for index, (box, entry) in enumerate(zip(boxes, entries, strict=True)):
+            next_box = boxes[index + 1] if index + 1 < len(boxes) else None
+            bottom = next_box.y0 - 2 if next_box and abs(box.x0 - next_box.x0) < .1 else schedule_page.rect.height - 49
+            edge = schedule_page.rect.width / 2 if box.x0 < schedule_page.rect.width / 2 else schedule_page.rect.width - 30
+            text = schedule_page.get_text(clip=fitz.Rect(box.x1 + 1, box.y0 - 2, edge, bottom))
+            assert normalize(text).startswith(normalize(f'{entry["number"]} {entry["title"]}')), (entry["title"], text)
+        print("Verified five Year 3 pages, all twelve session windows, and 195 one-checkbox rows.")
     with fitz.open(ROOT / "urogenital-final-checklist.pdf") as document:
         assert len(document) == 2
         assert [row[1] for row in document.get_toc()] == ["Urogenital 1", "Urogenital 2"]

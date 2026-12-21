@@ -100,7 +100,11 @@ test("Medical Ethics and Research timings match the January 20 notice", () => {
     ["2027-01-20T14:00", "2027-01-20T14:40", "2027-01-20T15:35", "2027-01-20T16:15"],
     ["2027-01-20T14:50", "2027-01-20T15:20", "2027-01-20T16:25", "2027-01-20T16:55"]
   ]);
-  assert.equal(extras[0].sections, undefined);
+  assert.deepEqual(extras[0].sections.map(section => section.entries.length), [2, 2, 2, 3]);
+  const chapters = extras[0].sections.flatMap(section => section.entries);
+  assert.deepEqual(chapters.map(entry => entry.number), ["1", "2", "3", "4", "5", "6", "7", "8", "9"]);
+  assert.deepEqual(chapters[3].resources.map(link => link.title), ["Confidentiality", "Conflict of Interest"]);
+  assert.equal(new Set(chapters.flatMap(entry => entry.resources.map(link => link.href))).size, 10);
   assert.deepEqual(extras[1].sections[0].entries.map(entry => entry.number), ["1", "2", "3", "4", "5", "6", "7"]);
 });
 
@@ -116,4 +120,9 @@ test("GIT cross-volume readings and uncertain clinical sessions are visible", ()
   assert.match(exams[0].scopeNote, /Paper 1 covers Study Guide Part 2, confirmed/);
   assert.match(exams[1].scopeNote, /Paper 2 covers Study Guide Part 1, confirmed/);
   assert.ok(exams[1].sections.every(section => section.name !== "Clinical Sessions"));
+});
+
+test("the document identifies its offline release", () => {
+  const version = /const RELEASE = (\d+);/.exec(read("sw.js"))[1];
+  assert.ok(read("index.html").includes(`data-release="${version}"`));
 });

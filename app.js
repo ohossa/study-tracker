@@ -4,7 +4,7 @@ const byId = id => document.getElementById(id);
 const STORAGE_KEY = "emp-study-tracker-2026-27-v1";
 // Preserve the existing key and accept older version 1 backups.
 const emptyProgress = () => ({ version: 1, completed: {}, boxes: {}, session: 1, marks: {} });
-const checklistExams = [...EXAMS, ...ADDITIONAL_EXAMS.filter(exam => exam.sections)];
+const checklistExams = [...EXAMS, ...ADDITIONAL_EXAMS];
 const examsById = new Map(checklistExams.map(exam => [exam.id, exam]));
 const entriesByExam = new Map(checklistExams.map(exam => [exam.id, exam.sections.flatMap(section => section.entries)]));
 // Keep former clinical checkmarks readable in old saves and backups.
@@ -142,23 +142,6 @@ function timingRange(session) {
   return range;
 }
 
-function addTimingOnlyExams() {
-  for (const exam of ADDITIONAL_EXAMS.filter(exam => !exam.sections)) {
-    const row = element("section", "other-exam");
-    const heading = element("div", "other-exam-heading");
-    const date = element("time", "", dateFormat.format(new Date(exam.sessions[0][0])));
-    date.dateTime = exam.sessions[0][0].slice(0, 10);
-    heading.append(element("h3", "", exam.name), date);
-    row.append(heading);
-    exam.sessions.forEach((session, index) => {
-      const slot = element("div", "other-slot");
-      slot.append(element("span", "other-session", `Session ${index + 1}`), timingRange(session));
-      row.append(slot);
-    });
-    byId("other-exams").append(row);
-  }
-}
-
 function updateSessionTimes() {
   byId("session-toggle").textContent = `Session ${progress.session}`;
   for (const option of byId("session-options").querySelectorAll("button")) {
@@ -257,6 +240,7 @@ function selectExam(exam) {
   selected = exam;
   byId("selected-book").textContent = exam.book ? `${bookLabel(exam)} · ${exam.scope}` : exam.scope;
   byId("selected-title").textContent = exam.name;
+  byId("checklist-pdf").hidden = !exam.id.startsWith("uro-");
   const note = byId("scope-note");
   note.hidden = !exam.scopeNote;
   note.textContent = exam.scopeNote ?? "";
@@ -269,6 +253,7 @@ function selectExam(exam) {
   byId("status").value = "";
   const subjects = [...new Set(entriesByExam.get(exam.id).map(entry => entry.subject))].sort();
   if (subjects.includes("Anatomy")) subjects[subjects.indexOf("Anatomy")] = "Anatomy & Embryology";
+  byId("subject-filter").hidden = subjects.length < 2;
   byId("subject").replaceChildren(new Option("All subjects", ""), ...subjects.map(subject => new Option(subject)));
   renderLectures();
   updateOverview();
@@ -289,6 +274,18 @@ function lectureRow(entry, boxes) {
   if (entry.reference) title.append(element("small", "book-reference", entry.reference));
   label.append(createCheckbox(keyFor(selected, entry)), element("span", "lecture-number", entry.number), title);
   row.append(label);
+  if (entry.resources) {
+    const resources = element("div", "lecture-resources");
+    for (const resource of entry.resources) {
+      const link = element("a", "", resource.title);
+      link.href = resource.href;
+      link.target = "_blank";
+      link.rel = "noopener";
+      link.setAttribute("aria-label", `${resource.title} for chapter ${entry.number} (opens in a new tab)`);
+      resources.append(link);
+    }
+    row.append(resources);
+  }
   if (boxes.length) {
     const options = element("div", "extra-options");
     for (const box of boxes) {
@@ -567,20 +564,49 @@ document.addEventListener("keydown", event => {
 
 readSavedProgress();
 buildOverview();
-addTimingOnlyExams();
 selectExam(selected);
 showSaveStatus();
 
 if ("serviceWorker" in navigator && ["http:", "https:"].includes(location.protocol)) {
-  let hadController = Boolean(navigator.serviceWorker.controller);
-  navigator.serviceWorker.addEventListener("controllerchange", () => {
-    // Keep open checklists intact while the replacement activates.
-    if (hadController) byId("reload-update").hidden = false;
-    hadController = true;
+  const worker = navigator.serviceWorker;
+  const pageRelease = Number(document.documentElement.dataset.release);
+  let registration;
+  let pendingUpdate = false;
+  let reloading = false;
+
+  function applyUpdate() {
+    if (!pendingUpdate || reloading || document.hidden || document.querySelector("dialog[open]")) return;
+    reloading = true;
+    location.reload();
+  }
+
+  function checkForUpdate() {
+    if (document.hidden) return;
+    applyUpdate();
+    worker.controller?.postMessage("tracker-release");
+    registration?.update().catch(() => {});
+  }
+
+  worker.addEventListener("message", event => {
+    if (event.source !== worker.controller || event.data?.type !== "tracker-release" || !(event.data.release > pageRelease)) return;
+    pendingUpdate = true;
+    applyUpdate();
   });
-  byId("reload-update").addEventListener("click", () => location.reload());
-  navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" })
-    .then(() => navigator.serviceWorker.ready)
+  worker.addEventListener("controllerchange", () => worker.controller?.postMessage("tracker-release"));
+  for (const dialog of document.querySelectorAll("dialog")) {
+    dialog.addEventListener("close", applyUpdate);
+  }
+  document.addEventListener("visibilitychange", checkForUpdate);
+  window.addEventListener("online", checkForUpdate);
+  window.addEventListener("pageshow", checkForUpdate);
+  window.setInterval(checkForUpdate, 5 * 60 * 1000);
+
+  worker.register("./sw.js", { updateViaCache: "none" })
+    .then(result => {
+      registration = result;
+      checkForUpdate();
+      return worker.ready;
+    })
     .then(() => {
       offlineReady = true;
       showSaveStatus();

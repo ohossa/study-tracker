@@ -195,21 +195,29 @@ def draw_pdf(exams, fonts, filename, *, include_timetable):
         page.line(margin, top, width - margin, top)
     label(page, "Use the session you were assigned.", margin + 12, top - 20, 9, "Regular", MUTED)
 
-    research = next(exam for exam in additional if exam.get("id") == "research")
-    top -= 61
-    label(page, "Research checklist", margin, top, 25, "Display")
-    label(page, "Seven weekly lectures", margin, top - 17, 9, "Regular", MUTED)
-    top -= 28
-    for entry in research["sections"][0]["entries"]:
-        page.setStrokeColor(HexColor("#574969"))
-        page.setLineWidth(.75)
-        page.roundRect(margin + 7, top - 16, 10, 10, 1.6, fill=0, stroke=1)
-        label(page, entry["number"], margin + 26, top - 14.5, 9, "Bold", VIOLET)
-        label(page, entry["title"], margin + 48, top - 14.5, 10, "Regular")
-        top -= 24
-        page.setStrokeColor(HexColor(LINE))
-        page.setLineWidth(.4)
-        page.line(margin, top, width - margin, top)
+    for column_index, exam in enumerate(additional):
+        x = margin + column_index * (column + gap)
+        y = top - 61
+        label(page, f'{exam["name"]} checklist', x, y, 25, "Display")
+        label(page, exam["scope"], x, y - 17, 9, "Regular", MUTED)
+        y -= 28
+        for section in exam["sections"]:
+            if len(exam["sections"]) > 1:
+                label(page, section["name"], x, y - 11, 8.7, "Bold", VIOLET)
+                y -= 17
+            for entry in section["entries"]:
+                lines = simpleSplit(entry["title"], "Regular", 9.1, column - 46)
+                page.setStrokeColor(HexColor("#574969"))
+                page.setLineWidth(.75)
+                page.roundRect(x + 3, y - 14, 10, 10, 1.6, fill=0, stroke=1)
+                label(page, entry["number"], x + 21, y - 12.5, 8.7, "Bold", VIOLET)
+                for line_index, line in enumerate(lines):
+                    label(page, line, x + 42, y - 12.5 - line_index * 11, 9.1, "Regular")
+                y -= max(22, 11 * len(lines) + 7)
+                page.setStrokeColor(HexColor(LINE))
+                page.setLineWidth(.4)
+                page.line(x, y, x + column, y)
+        assert y > 48, f'Content exceeds printable page for {exam["name"]}.'
     label(page, "Year 3 exam checklist  /  2026–27", margin, 34, 8.5, "Regular", MUTED)
     color(page, MUTED)
     page.setFont("Bold", 8.5)
