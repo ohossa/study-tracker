@@ -11,7 +11,7 @@ const files = new Map([
   ["icon.svg", "image/svg+xml"], ["assets/dm-sans.woff2", "font/woff2"],
   ["assets/instrument-serif.woff2", "font/woff2"], ["assets/share-preview.png", "image/png"],
   ["year-3-checklist.pdf", "application/pdf"],
-  ...["checklist", "app", "marks-presets", "marks-rules", "marks-ui", "sw"]
+  ...["checklist", "exam-timings", "theme", "app", "marks-presets", "marks-rules", "marks-ui", "sw"]
     .map(name => [`${name}.js`, "text/javascript"])
 ]);
 const first = '[data-check="uro-1/39"]';
@@ -20,7 +20,7 @@ const schedules2 = [
 ];
 
 async function scan(page) {
-  await page.addScriptTag({ path: require.resolve("axe-core") });
+  if (!await page.evaluate(() => Boolean(window.axe))) await page.addScriptTag({ path: require.resolve("axe-core") });
   const issues = await page.evaluate(async () => (await axe.run({
     runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] }
   })).violations.map(({ id, nodes }) => [id, nodes.map(node => node.target)]));
@@ -54,8 +54,39 @@ async function main() {
     await page.goto(base);
     await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
     await page.evaluate(() => document.fonts.ready);
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.waitForFunction(() => document.documentElement.dataset.theme === "dark");
+    const toggle = page.getByRole("switch", { name: "Dark mode" });
+    assert.equal(await toggle.getAttribute("aria-checked"), "true");
+    await toggle.focus();
+    await page.keyboard.press("Space");
+    assert.equal(await toggle.getAttribute("aria-checked"), "false");
+    await scan(page);
+    await toggle.hover({ position: { x: 47, y: 14 } });
+    assert.notEqual(await toggle.evaluate(button => button.style.getPropertyValue("--track-x")), "");
+    await toggle.click();
+    assert.equal(await toggle.getAttribute("aria-checked"), "true");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    assert.equal(await page.locator(".theme-orb").evaluate(orb => getComputedStyle(orb).transitionDuration), "0s");
+    await page.emulateMedia({ reducedMotion: "no-preference", colorScheme: "light" });
     assert.equal(await page.locator(".lecture-label input").count(), 42);
-    assert.deepEqual(await page.locator(".card-range").allTextContents(), [
+    assert.deepEqual(await page.locator(".other-exam .card-range").allTextContents(), [
+      "2:00 PM–2:40 PM", "3:35 PM–4:15 PM", "2:50 PM–3:20 PM", "4:25 PM–4:55 PM"
+    ]);
+    await page.getByRole("button", { name: /Research checklist/ }).click();
+    assert.equal(await page.locator(".lecture-label input").count(), 7);
+    await page.locator('[data-check="research/7"]').check();
+    await page.reload();
+    assert.equal(await page.locator('[data-check="research/7"]').isChecked(), true);
+    assert.equal(await toggle.getAttribute("aria-checked"), "true");
+    await page.locator('[data-exam="uro-2"]').click();
+    assert.match(await page.locator(".clinical-note").innerText(), /unconfirmed/);
+    await page.locator('[data-exam="git-1"]').click();
+    assert.equal(await page.locator(".book-reference").count(), 12);
+    assert.equal(await page.locator("#scope-note").isVisible(), true);
+    await page.locator('[data-exam="uro-1"]').click();
+    await page.evaluate(() => scrollTo(0, 0));
+    assert.deepEqual(await page.locator(".exam-card .card-range").allTextContents(), [
       "9:00 AM–10:25 AM", "9:00 AM–10:00 AM", "1:00 PM–2:05 PM", "9:00 AM–11:05 AM"
     ]);
 
@@ -72,18 +103,18 @@ async function main() {
 
     await page.locator("#session-toggle").hover();
     await page.getByRole("button", { name: "Session 2", exact: true }).click();
-    assert.deepEqual(await page.locator(".card-range").allTextContents(), schedules2);
+    assert.deepEqual(await page.locator(".exam-card .card-range").allTextContents(), schedules2);
     await page.reload();
-    assert.deepEqual(await page.locator(".card-range").allTextContents(), schedules2);
+    assert.deepEqual(await page.locator(".exam-card .card-range").allTextContents(), schedules2);
     await page.locator("#session-toggle").focus();
     await page.keyboard.press("Enter");
     await page.keyboard.press("Tab");
     await page.keyboard.press("Enter");
-    assert.match(await page.locator(".card-range").first().innerText(), /9:00 AM/);
+    assert.match(await page.locator(".exam-card .card-range").first().innerText(), /9:00 AM/);
     await page.locator("#session-toggle").hover();
     await page.getByRole("button", { name: "Session 2", exact: true }).click();
     await scan(page);
-    if (previews) await page.screenshot({ path: path.join(previews, "Study Tracker desktop.png") });
+    if (previews) await page.screenshot({ path: path.join(previews, "Study Tracker dark mode.png") });
 
     await page.getByRole("button", { name: "Marks calculator" }).click();
     assert.equal(await page.locator("#marks-fields input").count(), 7);
@@ -105,16 +136,18 @@ async function main() {
     await page.locator("#marks-module").selectOption("MUG-3");
     assert.equal(await page.getByLabel("Assessment 1", { exact: true }).inputValue(), "25");
     await scan(page);
-    if (previews) await page.screenshot({ path: path.join(previews, "Marks calculator preview.png") });
+    if (previews) await page.screenshot({ path: path.join(previews, "Marks calculator dark mode.png") });
     await page.getByRole("button", { name: "Close marks calculator" }).click();
 
+    await page.getByRole("button", { name: /Research checklist/ }).click();
+    await page.locator('[data-check="research/7"]').check();
     await page.getByRole("button", { name: "Progress backup" }).click();
     const downloading = page.waitForEvent("download");
     await page.getByRole("button", { name: "Download backup" }).click();
     const saved = JSON.parse(await fs.readFile(await (await downloading).path(), "utf8"));
     assert.equal(saved.session, 2);
     assert.equal(saved.marks["MGL-3"]["git-final-2"], "5.60");
-    assert.deepEqual(saved.completed, { "uro-1/39": true, "uro-1/39/anki": true });
+    assert.deepEqual(saved.completed, { "uro-1/39": true, "uro-1/39/anki": true, "research/7": true });
     assert.deepEqual(errors, []);
     await context.close();
     context = null;
@@ -124,16 +157,18 @@ async function main() {
     const mobile = await phone.newPage();
     mobile.setDefaultTimeout(7000);
     await mobile.goto(base);
+    await mobile.getByRole("switch", { name: "Dark mode" }).tap();
+    assert.equal(await mobile.locator("html").getAttribute("data-theme"), "dark");
     await mobile.locator("#session-toggle").tap();
     await mobile.getByRole("button", { name: "Session 2", exact: true }).tap();
-    assert.deepEqual(await mobile.locator(".card-range").allTextContents(), schedules2);
+    assert.deepEqual(await mobile.locator(".exam-card .card-range").allTextContents(), schedules2);
     for (const width of [320, 390, 590, 768]) {
       await mobile.setViewportSize({ width, height: 900 });
       assert.equal(await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `overflow at ${width}px`);
     }
     await mobile.setViewportSize({ width: 390, height: 844 });
     await mobile.evaluate(() => document.fonts.ready);
-    if (previews) await mobile.screenshot({ path: path.join(previews, "Study Tracker mobile.png") });
+    if (previews) await mobile.screenshot({ path: path.join(previews, "Study Tracker dark mobile.png") });
     await mobile.getByRole("button", { name: "Marks calculator" }).tap();
     await mobile.locator("#marks-module").selectOption("MGL-3");
     await mobile.getByLabel("Final — Paper 1").fill("36");
@@ -151,7 +186,11 @@ async function main() {
     offline.setDefaultTimeout(7000);
     assert.equal((await offline.goto(base + "#uro-1")).fromServiceWorker(), true);
     assert.equal(await offline.locator(first).isChecked(), true);
-    assert.deepEqual(await offline.locator(".card-range").allTextContents(), schedules2);
+    assert.equal(await offline.locator("html").getAttribute("data-theme"), "dark");
+    await offline.getByRole("button", { name: /Research checklist/ }).click();
+    assert.equal(await offline.locator('[data-check="research/7"]').isChecked(), true);
+    await offline.locator('[data-exam="uro-1"]').click();
+    assert.deepEqual(await offline.locator(".exam-card .card-range").allTextContents(), schedules2);
     await offline.getByRole("button", { name: "Marks calculator" }).click();
     assert.equal(await offline.getByLabel("Assessment 1", { exact: true }).inputValue(), "25");
     await offline.getByLabel("Assessment 2", { exact: true }).fill("23");
@@ -166,7 +205,7 @@ async function main() {
       return pdf.ok && pdf.headers.get("content-type") === "application/pdf";
     }), true);
 
-    console.log("Chromium and WebKit passed. Session switching by hover, keyboard and touch, legacy backup restore, presets and grade gates, axe checks, offline restart and writes, and offline PDF.");
+    console.log("Chromium and WebKit passed. Theme switch and motion preferences, session switching, Research checklist, legacy backups, calculator, light/dark axe checks, offline restart and PDF.");
   } finally {
     await context?.close();
     await safari?.close();

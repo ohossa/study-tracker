@@ -2,11 +2,13 @@
 
 const scope = self.registration.scope;
 const cachePrefix = `emp-study-tracker:${scope}:`;
-const cacheName = `${cachePrefix}v2`;
+const cacheName = `${cachePrefix}v3`;
 const home = new URL("index.html", scope).href;
 const assets = [
   "index.html",
   "checklist.js",
+  "theme.js",
+  "exam-timings.js",
   "app.js",
   "marks-presets.js",
   "marks-rules.js",

@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#21153d">
-  <meta name="description" content="The Year 3 lecture checklist for the four Urogenital and GIT exams.">
+  <meta name="description" content="Year 3 exam times, Urogenital, GIT and Research checklists, and a marks calculator.">
   <title>Year 3 Study Tracker</title>
   <link rel="canonical" href="https://ohossa.github.io/study-tracker/">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://ohossa.github.io/study-tracker/">
   <meta property="og:title" content="Year 3 Study Tracker">
-  <meta property="og:description" content="Urogenital and GIT lecture checklists, both exam sessions, and a marks calculator.">
+  <meta property="og:description" content="Year 3 exam times, Urogenital, GIT and Research checklists, and a marks calculator.">
   <meta property="og:image" content="https://ohossa.github.io/study-tracker/assets/share-preview.png">
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
@@ -18,8 +18,10 @@
   <meta property="og:image:alt" content="Year 3 Study Tracker · Urogenital &amp; GIT">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="./icon.svg">
+  <script src="./theme.js"></script>
   <link rel="stylesheet" href="./style.css">
   <script defer src="./checklist.js"></script>
+  <script defer src="./exam-timings.js"></script>
   <script defer src="./marks-presets.js"></script>
   <script defer src="./marks-rules.js"></script>
   <script defer src="./app.js"></script>
@@ -33,7 +35,13 @@
         <span>Study Tracker</span>
       </a>
       <div class="top-actions">
-        <button class="backup-button" id="marks-open" type="button">Marks calculator</button>
+        <button class="theme-switch" id="theme-toggle" role="switch" aria-checked="false" aria-label="Dark mode" type="button">
+          <span class="theme-track" aria-hidden="true">
+            <span class="theme-stars"></span>
+            <span class="theme-orb"></span>
+          </span>
+        </button>
+        <button class="backup-button" id="marks-open" type="button" aria-label="Marks calculator"><span class="marks-long">Marks calculator</span><span class="marks-short">Marks</span></button>
         <button class="backup-button" id="backup-open" type="button" aria-label="Progress backup">Backup</button>
       </div>
     </div>
@@ -52,7 +60,7 @@
           <span class="board-percent" id="overall-percent">0%</span>
         </div>
         <div class="matrix" id="matrix" aria-hidden="true"></div>
-        <p class="board-caption">One square per lecture or clinical session</p>
+        <p class="board-caption">Urogenital &amp; GIT progress</p>
       </div>
     </section>
 
@@ -71,6 +79,7 @@
         </div>
       </div>
       <nav class="exam-grid" id="exams" aria-label="Select an exam"></nav>
+      <div class="other-exams" aria-label="Medical Ethics and Research exam times" id="other-exams"></div>
     </section>
 
     <section class="checklist" id="checklist" aria-labelledby="selected-title" tabindex="-1">
@@ -82,6 +91,7 @@
         </div>
         <button class="primary" id="extras-open" type="button"><span aria-hidden="true">+</span> Customize boxes</button>
       </header>
+      <p class="scope-note" id="scope-note" hidden></p>
       <div class="toolbar">
         <label class="search">
           <span class="search-icon" aria-hidden="true"></span>

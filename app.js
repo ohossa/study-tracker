@@ -4,9 +4,10 @@ const byId = id => document.getElementById(id);
 const STORAGE_KEY = "emp-study-tracker-2026-27-v1";
 // Preserve the existing key and accept older version 1 backups.
 const emptyProgress = () => ({ version: 1, completed: {}, boxes: {}, session: 1, marks: {} });
-const examsById = new Map(EXAMS.map(exam => [exam.id, exam]));
-const entriesByExam = new Map(EXAMS.map(exam => [exam.id, exam.sections.flatMap(section => section.entries)]));
-const entryKeys = new Set(EXAMS.flatMap(exam => entriesByExam.get(exam.id).map(entry => keyFor(exam, entry))));
+const checklistExams = [...EXAMS, ...ADDITIONAL_EXAMS.filter(exam => exam.sections)];
+const examsById = new Map(checklistExams.map(exam => [exam.id, exam]));
+const entriesByExam = new Map(checklistExams.map(exam => [exam.id, exam.sections.flatMap(section => section.entries)]));
+const entryKeys = new Set(checklistExams.flatMap(exam => entriesByExam.get(exam.id).map(entry => keyFor(exam, entry))));
 const dateFormat = new Intl.DateTimeFormat("en-GB", { weekday: "short", month: "short", day: "numeric", timeZone: "Africa/Cairo" });
 const timeFormat = new Intl.DateTimeFormat("en-GB", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Africa/Cairo" });
 
@@ -121,6 +122,46 @@ function sessionDates(exam) {
   return exam.sessions[progress.session - 1].map(value => new Date(value));
 }
 
+function bookLabel(exam) {
+  return exam.bookLabel ?? `Book ${exam.book}`;
+}
+
+function timingRange(session) {
+  const range = element("span", "card-range");
+  range.append(element("time"), document.createTextNode("–"), element("time"));
+  if (session) {
+    session.forEach((value, index) => {
+      const time = range.children[index];
+      time.dateTime = value;
+      time.textContent = timeFormat.format(new Date(value)).toUpperCase();
+    });
+  }
+  return range;
+}
+
+function addTimingOnlyExams() {
+  const date = new Date(ADDITIONAL_EXAMS[0].sessions[0][0]);
+  const heading = element("div", "other-exam-heading");
+  heading.append(element("strong", "", "Other exams"), element("span", "", dateFormat.format(date)));
+  byId("other-exams").append(heading);
+  for (const exam of ADDITIONAL_EXAMS) {
+    const row = element("section", "other-exam");
+    row.append(element("h3", "", exam.name));
+    exam.sessions.forEach((session, index) => {
+      const slot = element("div", "other-slot");
+      slot.append(element("span", "other-session", `Session ${index + 1}`), timingRange(session));
+      row.append(slot);
+    });
+    if (exam.sections) {
+      const button = element("button", "research-link", "Research checklist");
+      button.type = "button";
+      button.addEventListener("click", () => openChecklist(exam));
+      row.append(button);
+    }
+    byId("other-exams").append(row);
+  }
+}
+
 function updateSessionTimes() {
   byId("session-toggle").textContent = `Session ${progress.session}`;
   for (const option of byId("session-options").querySelectorAll("button")) {
@@ -158,24 +199,15 @@ function buildOverview() {
     bar.max = count;
     bar.setAttribute("aria-label", `${exam.name} progress`);
     const schedule = element("span", "card-schedule");
-    const range = element("span", "card-range");
-    range.append(element("time"), document.createTextNode("–"), element("time"));
-    schedule.append(element("time", "card-date"), range);
+    schedule.append(element("time", "card-date"), timingRange());
     card.append(
       element("span", "card-title", exam.name),
-      element("span", "card-scope", `Book ${exam.book} · ${exam.scope}`),
+      element("span", "card-scope", `${bookLabel(exam)} · ${exam.scope}`),
       schedule,
       bar,
       element("span", "card-count")
     );
-    card.addEventListener("click", () => {
-      if (selected.id !== exam.id) {
-        history.pushState(null, "", `#${exam.id}`);
-        selectExam(exam);
-      }
-      byId("checklist").focus({ preventScroll: true });
-      byId("checklist").scrollIntoView({ block: "start" });
-    });
+    card.addEventListener("click", () => openChecklist(exam));
     byId("exams").append(card);
     const matrix = element("div", "matrix-unit");
     matrix.style.setProperty("--swatch", exam.color);
@@ -186,6 +218,15 @@ function buildOverview() {
     }
     byId("matrix").append(matrix);
   }
+}
+
+function openChecklist(exam) {
+  if (selected.id !== exam.id) {
+    history.pushState(null, "", `#${exam.id}`);
+    selectExam(exam);
+  }
+  byId("checklist").focus({ preventScroll: true });
+  byId("checklist").scrollIntoView({ block: "start" });
 }
 
 function updateOverview() {
@@ -207,6 +248,10 @@ function updateOverview() {
   for (const cell of byId("matrix").querySelectorAll("[data-lecture]")) {
     cell.classList.toggle("marked", isChecked(cell.dataset.lecture));
   }
+  const research = examsById.get("research");
+  const researchLink = document.querySelector(".research-link");
+  researchLink.textContent = `Research checklist · ${countCompleted(research)}/7`;
+  researchLink.setAttribute("aria-current", String(selected.id === research.id));
   const size = entriesByExam.get(selected.id).length;
   byId("selected-meta").textContent = `${countCompleted(selected)} of ${size} items complete`;
   for (const count of document.querySelectorAll(".group-count")) {
@@ -217,8 +262,11 @@ function updateOverview() {
 
 function selectExam(exam) {
   selected = exam;
-  byId("selected-book").textContent = `Book ${exam.book} · ${exam.scope}`;
+  byId("selected-book").textContent = exam.book ? `${bookLabel(exam)} · ${exam.scope}` : exam.scope;
   byId("selected-title").textContent = exam.name;
+  const note = byId("scope-note");
+  note.hidden = !exam.scopeNote;
+  note.textContent = exam.scopeNote ?? "";
   byId("search").value = "";
   byId("status").value = "";
   const subjects = [...new Set(entriesByExam.get(exam.id).map(entry => entry.subject))].sort();
@@ -240,6 +288,7 @@ function lectureRow(entry, boxes) {
   const row = element("div", "lecture-row");
   const label = element("label", "lecture-label");
   const title = element("span", "lecture-title", entry.title);
+  if (entry.reference) title.append(element("small", "book-reference", entry.reference));
   label.append(createCheckbox(keyFor(selected, entry)), element("span", "lecture-number", entry.number), title);
   row.append(label);
   if (boxes.length) {
@@ -280,7 +329,11 @@ function renderLectures() {
     const summary = element("span", "group-count", `${countCompleted(selected, section.entries)} / ${section.entries.length} done`);
     summary.dataset.section = index;
     heading.append(summary);
-    group.append(heading, ...entries.map(entry => lectureRow(entry, boxes)));
+    group.append(heading);
+    if (section.name === "Clinical Sessions" && selected.clinicalNote) {
+      group.append(element("p", "clinical-note", selected.clinicalNote));
+    }
+    group.append(...entries.map(entry => lectureRow(entry, boxes)));
     groups.append(group);
   }
   if (!visibleCount) {
@@ -519,6 +572,7 @@ document.addEventListener("keydown", event => {
 
 readSavedProgress();
 buildOverview();
+addTimingOnlyExams();
 selectExam(selected);
 showSaveStatus();
 

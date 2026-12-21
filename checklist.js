@@ -298,7 +298,8 @@ const EXAMS = [
         "2026-12-30T10:40:00+02:00",
         "2026-12-30T12:05:00+02:00"
       ]
-    ]
+    ],
+    "scopeNote": "For male reproductive physiology (43–44), use the 2026–27 faculty update alongside Book 2."
   },
   {
     "id": "uro-2",
@@ -621,7 +622,8 @@ const EXAMS = [
         "2027-01-04T10:15:00+02:00",
         "2027-01-04T11:15:00+02:00"
       ]
-    ]
+    ],
+    "clinicalNote": "Final-paper inclusion is unconfirmed."
   },
   {
     "id": "git-1",
@@ -697,19 +699,22 @@ const EXAMS = [
             "number": "32",
             "title": "Duodenum & pancreas",
             "subject": "Anatomy",
-            "page": 5
+            "page": 5,
+            "reference": "Books 1 & 2"
           },
           {
             "number": "40",
             "title": "Liver & biliary system",
             "subject": "Anatomy",
-            "page": 5
+            "page": 5,
+            "reference": "Book 2"
           },
           {
             "number": "41",
             "title": "Portal vein & portosystemic anastomosis",
             "subject": "Anatomy",
-            "page": 5
+            "page": 5,
+            "reference": "Book 2"
           }
         ]
       },
@@ -773,7 +778,8 @@ const EXAMS = [
             "number": "45",
             "title": "Biochemical basis of fatty liver",
             "subject": "Biochemistry",
-            "page": 5
+            "page": 5,
+            "reference": "Book 2"
           }
         ]
       },
@@ -820,19 +826,22 @@ const EXAMS = [
             "number": "39",
             "title": "Pancreatic secretion & disorders",
             "subject": "Physiology",
-            "page": 6
+            "page": 6,
+            "reference": "Book 2"
           },
           {
             "number": "43",
             "title": "Functions of the liver & bile",
             "subject": "Physiology",
-            "page": 6
+            "page": 6,
+            "reference": "Book 2"
           },
           {
             "number": "44",
             "title": "Enterohepatic circulation, bile secretion, gallbladder & splanchnic circulation",
             "subject": "Physiology",
-            "page": 6
+            "page": 6,
+            "reference": "Book 2"
           }
         ]
       },
@@ -901,13 +910,15 @@ const EXAMS = [
             "number": "15",
             "title": "Parasites affecting liver 1",
             "subject": "Parasitology",
-            "page": 6
+            "page": 6,
+            "reference": "Book 2"
           },
           {
             "number": "20",
             "title": "Parasites affecting liver 2",
             "subject": "Parasitology",
-            "page": 6
+            "page": 6,
+            "reference": "Book 2"
           },
           {
             "number": "25",
@@ -919,19 +930,22 @@ const EXAMS = [
             "number": "29",
             "title": "Parasites affecting liver 3",
             "subject": "Parasitology",
-            "page": 6
+            "page": 6,
+            "reference": "Book 2"
           },
           {
             "number": "33",
             "title": "Trematodes infection of SI",
             "subject": "Parasitology",
-            "page": 6
+            "page": 6,
+            "reference": "Book 2"
           },
           {
             "number": "38",
             "title": "Cestodes infection of SI 1",
             "subject": "Parasitology",
-            "page": 6
+            "page": 6,
+            "reference": "Book 2"
           }
         ]
       }
@@ -945,7 +959,9 @@ const EXAMS = [
         "2027-01-09T14:20:00+02:00",
         "2027-01-09T15:25:00+02:00"
       ]
-    ]
+    ],
+    "bookLabel": "Books 1 & 2",
+    "scopeNote": "The GIT split follows the supplied checklist. Confirm the final lecture scope with the module team."
   },
   {
     "id": "git-2",
@@ -961,7 +977,8 @@ const EXAMS = [
             "number": "51",
             "title": "Embryology of stomach, duodenum, liver & pancreas",
             "subject": "Anatomy",
-            "page": 7
+            "page": 7,
+            "reference": "Books 1 & 2"
           },
           {
             "number": "66",
@@ -1310,6 +1327,8 @@ const EXAMS = [
         "2027-01-16T11:20:00+02:00",
         "2027-01-16T13:25:00+02:00"
       ]
-    ]
+    ],
+    "bookLabel": "Mainly Book 2",
+    "scopeNote": "The GIT split follows the supplied checklist. Confirm the final lecture scope with the module team."
   }
 ];

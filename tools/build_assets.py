@@ -31,6 +31,11 @@ def read_exams():
     return json.loads(CHECKLIST.read_text().removeprefix("const EXAMS = ").strip().removesuffix(";"))
 
 
+def read_additional_exams():
+    path = ROOT / "exam-timings.js"
+    return json.loads(path.read_text().removeprefix("const ADDITIONAL_EXAMS = ").strip().removesuffix(";"))
+
+
 def compile_font(source, destination, weight=None):
     font = SourceFont(ROOT / "assets" / source)
     if weight is not None:
@@ -74,6 +79,8 @@ def draw_pdf(exams, fonts):
             for entry in section["entries"]
         ) + 3
 
+    additional = read_additional_exams()
+    page_count = len(exams) + 1
     for index, exam in enumerate(exams, 1):
         total = sum(len(section["entries"]) for section in exam["sections"])
         page.bookmarkPage(exam["id"])
@@ -84,7 +91,8 @@ def draw_pdf(exams, fonts):
         page.roundRect(margin + 17, height - 60, 7, 7, 2, fill=1, stroke=0)
         label(page, "Year 3 exam checklist  /  2026–27", margin + 31, height - 60, 9, "Bold", "#ece3ff")
         label(page, exam["name"], margin + 17, height - 109, 42, "Display", PAPER)
-        label(page, f'Book {exam["book"]} · {exam["scope"]}', margin + 18, height - 130, 10, "Regular", "#ece3ff")
+        book = exam["bookLabel"] if "bookLabel" in exam else f'Book {exam["book"]}'
+        label(page, f'{book} · {exam["scope"]}', margin + 18, height - 130, 10, "Regular", "#ece3ff")
         color(page, PALE)
         page.roundRect(margin, height - 207, inner, 50, 7, fill=1, stroke=0)
         date = datetime.fromisoformat(exam["sessions"][0][0]).astimezone(CAIRO)
@@ -143,15 +151,69 @@ def draw_pdf(exams, fonts):
                     page.setLineWidth(.35)
                     page.line(x + 1, top + 1.5, x + column - 1, top + 1.5)
                 top -= 3
-            assert top > 47, f"Content exceeds printable page for {exam['name']}."
+            assert top > 62, f"Content exceeds printable page for {exam['name']}."
+        if "clinicalNote" in exam:
+            label(page, "Clinical sessions: final-paper inclusion is unconfirmed.", margin, 55, 8.1, "Regular", MUTED)
+        if exam["id"] == "git-1":
+            label(page, "Book 2 readings: 15, 20, 29, 33, 38–41 and 43–45. Lecture 32 uses both books.", margin, 68, 8.1, "Bold", VIOLET)
+        if exam["id"] == "git-2":
+            label(page, "Lecture 51 uses both books.", margin, 68, 8.1, "Bold", VIOLET)
+        if "scopeNote" in exam:
+            label(page, exam["scopeNote"], margin, 55, 8.1, "Regular", MUTED)
         page.setStrokeColor(HexColor(LINE))
         page.setLineWidth(.7)
         page.line(margin, 48, width - margin, 48)
         label(page, "Urogenital & GIT  /  Year 3", margin, 34, 8.5, "Regular", MUTED)
         color(page, MUTED)
         page.setFont("Bold", 8.5)
-        page.drawRightString(width - margin, 34, f"{index} / {len(exams)}")
+        page.drawRightString(width - margin, 34, f"{index} / {page_count}")
         page.showPage()
+    page.bookmarkPage("exam-timetable")
+    page.addOutlineEntry("Exam timetable & Research", "exam-timetable", level=0)
+    color(page, NIGHT)
+    page.roundRect(margin, height - 146, inner, 112, 10, fill=1, stroke=0)
+    label(page, "Year 3  /  2026–27", margin + 18, height - 60, 9, "Bold", "#ece3ff")
+    label(page, "Exam timetable", margin + 17, height - 109, 42, "Display", PAPER)
+    label(page, "First-semester exams · Cairo time", margin + 18, height - 130, 10, "Regular", "#ece3ff")
+    header_top = height - 167
+    columns = [margin + 12, margin + 146, margin + 268, margin + 394]
+    color(page, PALE)
+    page.roundRect(margin, header_top - 23, inner, 23, 5, fill=1, stroke=0)
+    for x, heading in zip(columns, ("Exam", "Date", "Session 1", "Session 2"), strict=True):
+        label(page, heading, x, header_top - 15, 9, "Bold", VIOLET)
+    top = header_top - 25
+    for exam in exams + additional:
+        date = datetime.fromisoformat(exam["sessions"][0][0]).astimezone(CAIRO)
+        values = [exam["name"], date.strftime("%a, %d %b %Y").replace(", 0", ", ")]
+        values.extend(" – ".join(map(time_label, session)) for session in exam["sessions"])
+        for x, value in zip(columns, values, strict=True):
+            label(page, value, x, top - 15, 9, "Bold" if x == columns[0] else "Regular")
+        top -= 25
+        page.setStrokeColor(HexColor(LINE))
+        page.setLineWidth(.5)
+        page.line(margin, top, width - margin, top)
+    label(page, "Use the session you were assigned.", margin + 12, top - 20, 9, "Regular", MUTED)
+
+    research = next(exam for exam in additional if exam.get("id") == "research")
+    top -= 61
+    label(page, "Research checklist", margin, top, 25, "Display")
+    label(page, "Seven weekly lectures", margin, top - 17, 9, "Regular", MUTED)
+    top -= 28
+    for entry in research["sections"][0]["entries"]:
+        page.setStrokeColor(HexColor("#574969"))
+        page.setLineWidth(.75)
+        page.roundRect(margin + 7, top - 16, 10, 10, 1.6, fill=0, stroke=1)
+        label(page, entry["number"], margin + 26, top - 14.5, 9, "Bold", VIOLET)
+        label(page, entry["title"], margin + 48, top - 14.5, 10, "Regular")
+        top -= 24
+        page.setStrokeColor(HexColor(LINE))
+        page.setLineWidth(.4)
+        page.line(margin, top, width - margin, top)
+    label(page, "Year 3 exam checklist  /  2026–27", margin, 34, 8.5, "Regular", MUTED)
+    color(page, MUTED)
+    page.setFont("Bold", 8.5)
+    page.drawRightString(width - margin, 34, f"{page_count} / {page_count}")
+    page.showPage()
     page.save()
 
 

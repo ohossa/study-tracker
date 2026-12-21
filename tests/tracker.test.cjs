@@ -93,3 +93,25 @@ test("the share metadata points at a real image with the declared size", () => {
   assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
   assert.doesNotMatch(page, /\bEMP\b/);
 });
+
+test("Medical Ethics and Research timings match the January 20 notice", () => {
+  const extras = JSON.parse(read("exam-timings.js").trim().slice("const ADDITIONAL_EXAMS = ".length, -1));
+  assert.deepEqual(extras.map(exam => exam.sessions.flat().map(value => value.slice(0, 16))), [
+    ["2027-01-20T14:00", "2027-01-20T14:40", "2027-01-20T15:35", "2027-01-20T16:15"],
+    ["2027-01-20T14:50", "2027-01-20T15:20", "2027-01-20T16:25", "2027-01-20T16:55"]
+  ]);
+  assert.equal(extras[0].sections, undefined);
+  assert.deepEqual(extras[1].sections[0].entries.map(entry => entry.number), ["1", "2", "3", "4", "5", "6", "7"]);
+});
+
+test("GIT cross-volume readings and uncertain clinical sessions are visible", () => {
+  const volume2 = exams[2].sections.flatMap(section => section.entries)
+    .filter(entry => entry.reference === "Book 2").map(entry => Number(entry.number));
+  assert.deepEqual(volume2.sort((a, b) => a - b), [15, 20, 29, 33, 38, 39, 40, 41, 43, 44, 45]);
+  for (const [examIndex, number] of [[2, "32"], [3, "51"]]) {
+    const entry = exams[examIndex].sections.flatMap(section => section.entries).find(item => item.number === number);
+    assert.equal(entry.reference, "Books 1 & 2");
+    assert.match(exams[examIndex].scopeNote, /Confirm the final lecture scope/);
+  }
+  assert.match(exams[1].clinicalNote, /unconfirmed/);
+});

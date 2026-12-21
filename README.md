@@ -1,21 +1,23 @@
 # Year 3 Study Tracker
 
-Use the [live checklist](https://ohossa.github.io/study-tracker/) or download the [four-page printable checklist](https://ohossa.github.io/study-tracker/year-3-checklist.pdf).
+Use the [live checklist](https://ohossa.github.io/study-tracker/) or download the [printable checklist and timetable](https://ohossa.github.io/study-tracker/year-3-checklist.pdf).
 
 | Exam | Book and scope | Date | Session 1 | Session 2 | Items |
 | --- | --- | --- | --- | --- | ---: |
 | Urogenital 1 | Book 2 · Genital system | Wed, 30 Dec 2026 | 9:00–10:25 AM | 10:40 AM–12:05 PM | 42 |
 | Urogenital 2 | Book 1 · Urinary system | Mon, 4 Jan 2027 | 9:00–10:00 AM | 10:15–11:15 AM | 44 |
-| GIT 1 | Book 1 · Upper GIT & liver basics | Sat, 9 Jan 2027 | 1:00–2:05 PM | 2:20–3:25 PM | 45 |
-| GIT 2 | Book 2 · Hepatobiliary, small & large intestine | Sat, 16 Jan 2027 | 9:00–11:05 AM | 11:20 AM–1:25 PM | 51 |
+| GIT 1 | Books 1 & 2 · Upper GIT & liver basics | Sat, 9 Jan 2027 | 1:00–2:05 PM | 2:20–3:25 PM | 45 |
+| GIT 2 | Mainly Book 2 · Hepatobiliary, small & large intestine | Sat, 16 Jan 2027 | 9:00–11:05 AM | 11:20 AM–1:25 PM | 51 |
+| Medical Ethics | Timings only | Wed, 20 Jan 2027 | 2:00–2:40 PM | 3:35–4:15 PM | — |
+| Research | Seven weekly lectures | Wed, 20 Jan 2027 | 2:50–3:20 PM | 4:25–4:55 PM | 7 |
 
-All times are in Cairo. Choose Session 1 or 2 above the exam cards. The picker works with a mouse, touch, and keyboard. Use the session you were assigned. The dates, two time windows and durations come from the supplied Year 3 first-semester timetable for 2026–27. The source checklist supplies the titles and book assignments, with 179 numbered lectures and three urinary clinical sessions.
+All times are in Cairo. Choose Session 1 or 2 above the exam cards. The picker works with a mouse, touch, and keyboard. Use the session you were assigned. The dates, two time windows and durations come from the supplied Year 3 first-semester timetable for 2026–27. The textbook comparison supports Urogenital 1 in Book 2 and Urogenital 2 in Book 1. The GIT exam groupings follow the supplied checklist. Book references show cross-volume reading, and a current faculty scope notice is needed to confirm the GIT paper boundaries. The three separately scheduled urinary clinical sessions have unconfirmed final-paper inclusion. The Research checklist contains the seven supplied weekly lecture titles.
 
 ## Marks and progress
 
 The two marks presets use the [ASU.codes rules at revision 60db268](https://github.com/ohossa/ASU-Medicine/blob/60db268c0c38aa3efc054f572ba78dedf39547c0/src/app/lib/marksRules.ts). Both retain their seven components, paper labels, overall grade thresholds, and combined final-paper requirements. Urogenital requires 120/200 overall and 32/80 across the final papers. GIT requires 156/260 overall and 41.6/104 across the final papers. Enter marks with up to two decimal places. Leave future marks blank to see potential grades and targets.
 
-Checkmarks, custom boxes, session choice, and entered marks save in this browser. Once the footer shows **Offline ready**, the application and PDF can reopen offline. Download a separate JSON copy using **Backup → Download backup** before clearing browser data or moving to another device. Restoring a backup replaces the current data after confirmation. Older Study Tracker backups can still be imported. Browser data stays tied to the website address, so use a backup to transfer progress from a local preview to GitHub Pages.
+Checkmarks, custom boxes, session choice, and entered marks save in this browser. The sun-and-moon switch uses the system theme until a student chooses one. Their choice is saved, and the switch respects reduced-motion settings. Once the footer shows **Offline ready**, the application and PDF can reopen offline. Download a separate JSON copy using **Backup → Download backup** before clearing browser data or moving to another device. Restoring a backup replaces the current data after confirmation. Older Study Tracker backups can still be imported. Browser data stays tied to the website address, so use a backup to transfer progress from a local preview to GitHub Pages.
 
 ## Run and test
 
@@ -40,7 +42,7 @@ The tests cover lecture counts, both sessions and durations, decimal marks, grad
 
 - Edit `checklist.js` when the timetable or coverage changes. Keep exam IDs and lecture numbers stable so existing progress still matches.
 - Update `marks-presets.js` against the ASU.codes source if the marking scheme changes. Update the test expectations and README alongside it.
-- Rebuild the PDF and preview from the same checklist and fonts. The PDF uses one square per lecture or clinical session.
+- Rebuild the PDF and preview from the same checklist and fonts. The PDF uses one square per lecture or clinical session. It has four module checklists and a full timetable page with the Research checklist.
 
   ```bash
   python3 -m pip install "fonttools[woff]" pillow reportlab pymupdf
