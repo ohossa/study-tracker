@@ -152,10 +152,6 @@ def draw_pdf(exams, fonts, filename, *, include_timetable):
                     page.line(x + 1, top + 1.5, x + column - 1, top + 1.5)
                 top -= 3
             assert top > 62, f"Content exceeds printable page for {exam['name']}."
-        if exam["id"] == "uro-1":
-            label(page, "Coordinator: Study Guide Part 2. Use the 2026–27 physiology update for lectures 43–44.", margin, 55, 8.1, "Regular", MUTED)
-        if exam["id"] == "uro-2":
-            label(page, "Coordinator: Study Guide Part 1. Separately scheduled clinical sessions are listed on the website.", margin, 55, 8.1, "Regular", MUTED)
         if exam["id"] == "git-1":
             label(page, "Book 2 readings: 15, 20, 29, 33, 38–41 and 43–45. Lecture 32 uses both books.", margin, 68, 8.1, "Bold", VIOLET)
         if exam["id"] == "git-2":

@@ -143,24 +143,18 @@ function timingRange(session) {
 }
 
 function addTimingOnlyExams() {
-  const date = new Date(ADDITIONAL_EXAMS[0].sessions[0][0]);
-  const heading = element("div", "other-exam-heading");
-  heading.append(element("strong", "", "Other exams"), element("span", "", dateFormat.format(date)));
-  byId("other-exams").append(heading);
-  for (const exam of ADDITIONAL_EXAMS) {
+  for (const exam of ADDITIONAL_EXAMS.filter(exam => !exam.sections)) {
     const row = element("section", "other-exam");
-    row.append(element("h3", "", exam.name));
+    const heading = element("div", "other-exam-heading");
+    const date = element("time", "", dateFormat.format(new Date(exam.sessions[0][0])));
+    date.dateTime = exam.sessions[0][0].slice(0, 10);
+    heading.append(element("h3", "", exam.name), date);
+    row.append(heading);
     exam.sessions.forEach((session, index) => {
       const slot = element("div", "other-slot");
       slot.append(element("span", "other-session", `Session ${index + 1}`), timingRange(session));
       row.append(slot);
     });
-    if (exam.sections) {
-      const button = element("button", "research-link", "Research checklist");
-      button.type = "button";
-      button.addEventListener("click", () => openChecklist(exam));
-      row.append(button);
-    }
     byId("other-exams").append(row);
   }
 }
@@ -170,7 +164,7 @@ function updateSessionTimes() {
   for (const option of byId("session-options").querySelectorAll("button")) {
     option.setAttribute("aria-pressed", String(Number(option.dataset.session) === progress.session));
   }
-  for (const exam of EXAMS) {
+  for (const exam of checklistExams) {
     const card = document.querySelector(`[data-exam="${exam.id}"]`);
     const [start, end] = sessionDates(exam);
     const [date, from, to] = card.querySelectorAll("time");
@@ -192,7 +186,7 @@ function countCompleted(exam, entries = entriesByExam.get(exam.id)) {
 }
 
 function buildOverview() {
-  for (const exam of EXAMS) {
+  for (const exam of checklistExams) {
     const count = entriesByExam.get(exam.id).length;
     const card = element("button", "exam-card");
     card.type = "button";
@@ -205,7 +199,7 @@ function buildOverview() {
     schedule.append(element("time", "card-date"), timingRange());
     card.append(
       element("span", "card-title", exam.name),
-      element("span", "card-scope", `${bookLabel(exam)} · ${exam.scope}`),
+      element("span", "card-scope", exam.book ? `${bookLabel(exam)} · ${exam.scope}` : exam.scope),
       schedule,
       bar,
       element("span", "card-count")
@@ -235,7 +229,7 @@ function openChecklist(exam) {
 function updateOverview() {
   let done = 0;
   let total = 0;
-  for (const exam of EXAMS) {
+  for (const exam of checklistExams) {
     const count = countCompleted(exam);
     const size = entriesByExam.get(exam.id).length;
     const card = document.querySelector(`[data-exam="${exam.id}"]`);
@@ -251,10 +245,6 @@ function updateOverview() {
   for (const cell of byId("matrix").querySelectorAll("[data-lecture]")) {
     cell.classList.toggle("marked", isChecked(cell.dataset.lecture));
   }
-  const research = examsById.get("research");
-  const researchLink = document.querySelector(".research-link");
-  researchLink.textContent = `Research checklist · ${countCompleted(research)}/7`;
-  researchLink.setAttribute("aria-current", String(selected.id === research.id));
   const size = entriesByExam.get(selected.id).length;
   byId("selected-meta").textContent = `${countCompleted(selected)} of ${size} items complete`;
   for (const count of document.querySelectorAll(".group-count")) {

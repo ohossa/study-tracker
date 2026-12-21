@@ -2,7 +2,7 @@
 
 const scope = self.registration.scope;
 const cachePrefix = `emp-study-tracker:${scope}:`;
-const cacheName = `${cachePrefix}v4`;
+const cacheName = `${cachePrefix}v5`;
 const home = new URL("index.html", scope).href;
 const assets = [
   "index.html",

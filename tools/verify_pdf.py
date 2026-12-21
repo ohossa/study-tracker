@@ -37,7 +37,6 @@ def main():
                 row_text = page.get_text(clip=fitz.Rect(box.x1 + 1, box.y0 - 2, end_x, end_y))
                 assert normalize(row_text).startswith(normalize(f'{entry["number"]} {entry["title"]}')), (exam["name"], entry["number"], row_text)
             if exam.get("supplementary"):
-                assert "Separately scheduled clinical sessions" in text
                 assert all(entry["title"] not in text for entry in exam["supplementary"] if entry["number"] != "C2")
         schedule_page = document[4]
         schedule_text = schedule_page.get_text()
@@ -61,6 +60,7 @@ def main():
             text = page.get_text()
             assert f'Study Guide Part {exam["book"]}' in text
             assert f"Paper {index + 1}" in text
+            assert "Coordinator:" not in text
             assert "GIT" not in text and "Research" not in text and "Ethics" not in text
             count = sum(abs(drawing["rect"].width - 10) < .01 and abs(drawing["rect"].height - 10) < .01
                         for drawing in page.get_drawings())

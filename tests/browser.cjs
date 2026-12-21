@@ -14,9 +14,10 @@ const files = new Map([
   ...["checklist", "exam-timings", "theme", "app", "marks-presets", "marks-rules", "marks-ui", "sw"]
     .map(name => [`${name}.js`, "text/javascript"])
 ]);
+const researchCard = '[data-exam="research"]';
 const first = '[data-check="uro-1/39"]';
 const schedules2 = [
-  "10:40 AM–12:05 PM", "10:15 AM–11:15 AM", "2:20 PM–3:25 PM", "11:20 AM–1:25 PM"
+  "10:40 AM–12:05 PM", "10:15 AM–11:15 AM", "2:20 PM–3:25 PM", "11:20 AM–1:25 PM", "4:25 PM–4:55 PM"
 ];
 
 async function scan(page) {
@@ -81,13 +82,22 @@ async function main() {
     await page.emulateMedia({ reducedMotion: "no-preference", colorScheme: "light" });
     assert.equal(await page.locator(".lecture-label input").count(), 42);
     assert.deepEqual(await page.locator(".other-exam .card-range").allTextContents(), [
-      "2:00 PM–2:40 PM", "3:35 PM–4:15 PM", "2:50 PM–3:20 PM", "4:25 PM–4:55 PM"
+      "2:00 PM–2:40 PM", "3:35 PM–4:15 PM"
     ]);
-    await page.getByRole("button", { name: /Research checklist/ }).click();
+    assert.equal(await page.locator(".hero a").count(), 1);
+    assert.equal(await page.locator(".exam-card").count(), 5);
+    await page.locator(researchCard).click();
+    assert.equal(new URL(page.url()).hash, "#research");
+    assert.equal(await page.locator("#selected-title").innerText(), "Research");
     assert.equal(await page.locator(".lecture-label input").count(), 7);
+    assert.equal(await page.locator(researchCard).getAttribute("aria-current"), "true");
     await page.locator('[data-check="research/7"]').check();
+    assert.equal(await page.locator(`${researchCard} .card-count`).innerText(), "1 / 7 done");
+    assert.equal(await page.locator("#overall-count").innerText(), "1 / 186");
+    assert.equal(await page.locator('#matrix [data-lecture="research/7"]').getAttribute("class"), "marked");
     await page.reload();
     assert.equal(await page.locator('[data-check="research/7"]').isChecked(), true);
+    assert.equal(await page.locator(`${researchCard} progress`).getAttribute("value"), "1");
     assert.equal(await toggle.getAttribute("aria-checked"), "true");
     await page.locator('[data-exam="uro-2"]').click();
     assert.match(await page.locator("#scope-note").innerText(), /Paper 2 covers Study Guide Part 1/);
@@ -100,7 +110,7 @@ async function main() {
     await page.locator('[data-exam="uro-1"]').click();
     await page.evaluate(() => scrollTo(0, 0));
     assert.deepEqual(await page.locator(".exam-card .card-range").allTextContents(), [
-      "9:00 AM–10:25 AM", "9:00 AM–10:00 AM", "1:00 PM–2:05 PM", "9:00 AM–11:05 AM"
+      "9:00 AM–10:25 AM", "9:00 AM–10:00 AM", "1:00 PM–2:05 PM", "9:00 AM–11:05 AM", "2:50 PM–3:20 PM"
     ]);
 
     const legacy = Buffer.from(JSON.stringify({
@@ -152,7 +162,7 @@ async function main() {
     if (previews) await page.screenshot({ path: path.join(previews, "Marks calculator dark mode.png") });
     await page.getByRole("button", { name: "Close marks calculator" }).click();
 
-    await page.getByRole("button", { name: /Research checklist/ }).click();
+    await page.locator(researchCard).click();
     await page.locator('[data-check="research/7"]').check();
     await page.getByRole("button", { name: "Progress backup" }).click();
     const downloading = page.waitForEvent("download");
@@ -213,7 +223,7 @@ async function main() {
     assert.equal((await offline.goto(base + "#uro-1")).fromServiceWorker(), true);
     assert.equal(await offline.locator(first).isChecked(), true);
     assert.equal(await offline.locator("html").getAttribute("data-theme"), "dark");
-    await offline.getByRole("button", { name: /Research checklist/ }).click();
+    await offline.locator(researchCard).click();
     assert.equal(await offline.locator('[data-check="research/7"]').isChecked(), true);
     await offline.locator('[data-exam="uro-1"]').click();
     assert.deepEqual(await offline.locator(".exam-card .card-range").allTextContents(), schedules2);
