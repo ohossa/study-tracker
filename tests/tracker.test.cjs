@@ -9,17 +9,23 @@ const read = name => readFileSync(resolve(__dirname, "..", name), "utf8");
 const exams = JSON.parse(read("checklist.js").trim().slice("const EXAMS = ".length, -1));
 const [uro, git] = presets;
 
-test("the paper scopes contain all 179 numbered lectures, with the clinical sessions separate", () => {
+test("the paper scopes contain all 179 numbered lectures and six dated clinical topics", () => {
   assert.deepEqual(exams.map(exam => [exam.name, exam.book]), [
     ["Urogenital 1", 2], ["Urogenital 2", 1], ["GIT 1", 1], ["GIT 2", 2]
   ]);
-  assert.deepEqual(exams.map(exam => exam.sections.flatMap(section => section.entries).length), [42, 41, 45, 51]);
+  assert.deepEqual(exams.map(exam => exam.sections.flatMap(section => section.entries).length), [45, 44, 45, 51]);
   for (const [start, end, count] of [[0, 2, 83], [2, 4, 96]]) {
     const entries = exams.slice(start, end).flatMap(exam => exam.sections.flatMap(section => section.entries));
     const numbers = entries.map(entry => entry.number).filter(number => !number.startsWith("C")).map(Number);
     assert.deepEqual(numbers.sort((left, right) => left - right), Array.from({ length: count }, (_, i) => i + 1));
   }
-  assert.deepEqual(exams[1].supplementary.map(entry => entry.number), ["C1", "C2", "C3"]);
+  const [genital, urinary] = exams.slice(0, 2).map(exam => exam.sections.at(-1));
+  assert.equal(genital.name, "Clinical");
+  assert.equal(urinary.name, "Clinical");
+  assert.deepEqual(genital.entries.map(entry => entry.title), ["Genital tract infection", "Renal radiology", "Renal history and examination"]);
+  assert.deepEqual(urinary.entries.map(entry => entry.title), ["Acute kidney injury", "Chronic kidney disease", "Urinary tract infection"]);
+  assert.equal(genital.entries.find(entry => entry.number === "C1").progressPaper, "uro-2");
+  assert.equal(genital.entries.find(entry => entry.number === "C3").progressPaper, "uro-2");
 });
 
 test("both Cairo windows match the timetable for each exam", () => {
@@ -112,7 +118,7 @@ test("Medical Ethics and Research timings match the January 20 notice", () => {
   assert.deepEqual(extras[1].sections[0].entries.map(entry => entry.number), ["1", "2", "3", "4", "5", "6", "7"]);
 });
 
-test("GIT cross-volume readings and uncertain clinical sessions are visible", () => {
+test("GIT cross-volume readings and Urogenital study-guide assignments remain visible", () => {
   const volume2 = exams[2].sections.flatMap(section => section.entries)
     .filter(entry => entry.reference === "Book 2").map(entry => Number(entry.number));
   assert.deepEqual(volume2.sort((a, b) => a - b), [15, 20, 29, 33, 38, 39, 40, 41, 43, 44, 45]);
@@ -123,10 +129,27 @@ test("GIT cross-volume readings and uncertain clinical sessions are visible", ()
   }
   assert.match(exams[0].scopeNote, /Paper 1 covers Study Guide Part 2, confirmed/);
   assert.match(exams[1].scopeNote, /Paper 2 covers Study Guide Part 1, confirmed/);
-  assert.ok(exams[1].sections.every(section => section.name !== "Clinical Sessions"));
+  assert.ok(exams.slice(0, 2).every(exam => exam.sections.at(-1).name === "Clinical"));
 });
 
 test("the document identifies its offline release", () => {
   const version = /const RELEASE = (\d+);/.exec(read("sw.js"))[1];
   assert.ok(read("index.html").includes(`data-release="${version}"`));
+});
+
+
+test("Pages publishes a numbered and verified bundle from the tracked source", async () => {
+  const { buildRelease } = require("../tools/build-release.cjs");
+  const { createHash } = require("node:crypto");
+  const files = await buildRelease(51);
+  const worker = files.get("sw.js").toString();
+  assert.match(worker, /const RELEASE = 51;/);
+  assert.match(files.get("index.html").toString(), /data-release="51"/);
+  assert.match(files.get("index.html").toString(), /share-preview\.png\?v=51/);
+  const manifest = JSON.parse(/const ASSET_HASHES = ({.*});/.exec(worker)[1]);
+  assert.equal(Object.keys(manifest).length, files.size - 1);
+  for (const [name, content] of files) {
+    if (name !== "sw.js") assert.equal(manifest[name], createHash("sha256").update(content).digest("hex"));
+  }
+  assert.equal(files.has("README.md"), false);
 });

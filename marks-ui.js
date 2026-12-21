@@ -3,6 +3,7 @@
 const marksDialog = byId("marks-dialog");
 const marksModule = byId("marks-module");
 const marksFields = byId("marks-fields");
+let selectedModule = MARKS_PRESETS[0];
 const marksFormat = new Intl.NumberFormat("en", { maximumFractionDigits: 2 });
 
 function formatMarks(cents) {
@@ -10,7 +11,7 @@ function formatMarks(cents) {
 }
 
 function selectedPreset() {
-  return MARKS_PRESETS.find(preset => preset.id === marksModule.value);
+  return selectedModule;
 }
 
 function renderMarksFields() {
@@ -93,14 +94,22 @@ function renderMarksSummary() {
 }
 
 for (const [index, preset] of MARKS_PRESETS.entries()) {
-  marksModule.add(new Option(index === 0 ? "Urogenital" : "GIT", preset.id));
+  const button = element("button", "", index === 0 ? "Urogenital" : "GIT");
+  button.type = "button";
+  button.setAttribute("aria-pressed", String(selectedModule === preset));
+  button.addEventListener("click", () => {
+    if (selectedModule === preset) return;
+    selectedModule = preset;
+    marksModule.querySelector('[aria-pressed="true"]').setAttribute("aria-pressed", "false");
+    button.setAttribute("aria-pressed", "true");
+    renderMarksFields();
+  });
+  marksModule.append(button);
 }
-
-marksModule.addEventListener("change", renderMarksFields);
 byId("marks-open").addEventListener("click", () => {
   renderMarksFields();
   marksDialog.showModal();
-  marksModule.focus();
+  marksModule.querySelector('[aria-pressed="true"]').focus();
 });
 
 marksFields.addEventListener("input", event => {

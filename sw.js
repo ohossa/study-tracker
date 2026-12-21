@@ -2,7 +2,8 @@
 
 const scope = self.registration.scope;
 const cachePrefix = `emp-study-tracker:${scope}:`;
-const RELEASE = 7;
+const RELEASE = 8;
+const ASSET_HASHES = null;
 const cacheName = `${cachePrefix}v${RELEASE}`;
 const home = new URL("index.html", scope).href;
 const assets = [
@@ -27,7 +28,22 @@ const assetSet = new Set(assets);
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
     const cache = await caches.open(cacheName);
-    await cache.addAll(assets.map(url => new Request(url, { cache: "reload" })));
+    if (ASSET_HASHES) {
+      const files = await Promise.all(Object.entries(ASSET_HASHES).map(async ([path, expected]) => {
+        const url = new URL(path, scope);
+        const key = url.href;
+        url.searchParams.set("release", RELEASE);
+        const response = await fetch(url, { cache: "reload" });
+        if (!response.ok) throw new Error(`Release file unavailable: ${path}`);
+        const digest = await crypto.subtle.digest("SHA-256", await response.clone().arrayBuffer());
+        const actual = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+        if (actual !== expected) throw new Error(`Release file does not match: ${path}`);
+        return [key, response];
+      }));
+      for (const [key, response] of files) await cache.put(key, response);
+    } else {
+      await cache.addAll(assets.map(url => new Request(url, { cache: "reload" })));
+    }
     // Activate after the complete snapshot is ready, even with old tabs open.
     await self.skipWaiting();
   })());

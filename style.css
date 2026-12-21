@@ -237,9 +237,21 @@ dialog p { color: var(--muted); font-size: .91rem; line-height: 1.5; }
 #restore-review { margin-top: 16px; border-top: 1px solid var(--line); }
 [data-error="true"] { color: var(--error); }
 #marks-dialog { width: min(760px, calc(100% - 30px)); }
-.module-select { display: flex; align-items: center; gap: 9px; width: fit-content; color: var(--muted); font-size: .85rem; font-weight: 650; margin-block: 13px 18px; }
-.module-select select, .marks-input { border: 1px solid var(--control-line); border-radius: 7px; background: var(--paper); color: var(--ink); min-height: 44px; }
-.module-select select { padding: 6px 34px 6px 11px; }
+.marks-modules {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px;
+  width: min(100%, 330px); margin-block: 14px 18px; padding: 4px;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--soft);
+}
+.marks-modules button {
+  min-height: 44px; padding: 6px 12px; border: 1px solid transparent; border-radius: 8px;
+  background: transparent; color: var(--muted); font-weight: 750; font-size: .875rem;
+}
+.marks-modules button:hover { color: var(--ink); }
+.marks-modules button[aria-pressed="true"] {
+  color: var(--violet-dark); background: var(--paper); border-color: var(--line);
+  box-shadow: 0 2px 5px #1a102014;
+}
+.marks-input { border: 1px solid var(--control-line); border-radius: 7px; background: var(--paper); color: var(--ink); min-height: 44px; }
 .marks-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
 .marks-field { display: grid; grid-template-columns: minmax(0, 1fr) 108px; align-items: center; gap: 3px 8px; padding-block: 5px; border-bottom: 1px solid var(--line); }
 .marks-field label { font-size: .86rem; font-weight: 650; }
@@ -347,9 +359,6 @@ dialog p { color: var(--muted); font-size: .91rem; line-height: 1.5; }
 [data-theme="dark"] .theme-track::before, [data-theme="dark"] .theme-track::after { opacity: 0; transform: translateY(12px); }
 .theme-switch:active .theme-orb { scale: .86; }
 .scope-note { color: var(--muted); font-size: .83rem; margin: 0 0 12px; }
-.supplementary h3 { font-size: .94rem; margin: 0 0 6px; }
-.supplementary p, .supplementary li { color: var(--muted); font-size: .86rem; }
-.supplementary ul { margin-block: 0; padding-inline-start: 20px; }
 .book-reference {
   display: inline-block; font-size: .72rem; color: var(--violet-dark); font-weight: 650;
   margin-inline-start: 7px; padding: 2px 6px; border-radius: 4px; background: var(--soft);
@@ -373,7 +382,7 @@ dialog p { color: var(--muted); font-size: .91rem; line-height: 1.5; }
 }
 @media (max-width: 480px) {
   .toolbar:has(#subject-filter[hidden]) { grid-template-columns: minmax(0, 1fr); }
-  .toolbar input, .toolbar select, .module-select select { font-size: 1rem; }
+  .toolbar input, .toolbar select { font-size: 1rem; }
 }
 @media (max-width: 440px) {
   .toolbar:not(:has(#subject-filter[hidden])) { grid-template-columns: minmax(0, 1fr); }

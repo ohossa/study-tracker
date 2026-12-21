@@ -4,6 +4,7 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const os = require("node:os");
 const { chromium, webkit } = require("playwright");
+const { buildRelease } = require("../tools/build-release.cjs");
 
 const root = path.resolve(__dirname, "..");
 const files = new Map([
@@ -30,7 +31,19 @@ async function scan(page) {
 
 async function main() {
   const prefix = "/study-tracker/";
+  const initial = await buildRelease(8);
+  const revised = await buildRelease(9, async file => {
+    const content = await fs.readFile(path.join(root, file));
+    if (file !== "checklist.js") return content;
+    const exams = JSON.parse(content.toString().trim().slice("const EXAMS = ".length, -1));
+    const source = exams.find(exam => exam.id === "git-2").sections.find(section => section.name === "Histology");
+    const target = exams.find(exam => exam.id === "git-1").sections.find(section => section.name === "Histology");
+    target.entries.push(...source.entries.splice(source.entries.findIndex(entry => entry.number === "46"), 1));
+    return Buffer.from(`const EXAMS = ${JSON.stringify(exams)};
+`);
+  });
   let nextRelease = false;
+  let staleAsset = false;
   const server = createServer(async (request, response) => {
     const url = new URL(request.url, "http://127.0.0.1");
     const file = url.pathname.startsWith(prefix) ? url.pathname.slice(prefix.length) : null;
@@ -39,16 +52,9 @@ async function main() {
       return;
     }
     response.writeHead(200, { "Content-Type": files.get(file) });
-    const content = await fs.readFile(path.join(root, file || "index.html"));
-    if (file === "sw.js") {
-      // Simulate a legacy worker that normally waits for open tabs to close.
-      const script = content.toString();
-      response.end(nextRelease ? script.replace(/const RELEASE = (\d+);/, (_, release) => `const RELEASE = ${Number(release) + 1};`) : script.replace("await self.skipWaiting();", ""));
-    } else if (nextRelease && (!file || file === "index.html")) {
-      response.end(content.toString().replace(/data-release="(\d+)"/, (_, release) => `data-release="${Number(release) + 1}" data-test-release="updated"`));
-    } else {
-      response.end(content);
-    }
+    const selectedRelease = nextRelease && !(staleAsset && file === "checklist.js" && url.searchParams.get("release") === "9")
+      ? revised : initial;
+    response.end(selectedRelease.get(file || "index.html"));
   });
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
   const base = `http://127.0.0.1:${server.address().port}${prefix}`;
@@ -80,7 +86,7 @@ async function main() {
     await page.emulateMedia({ reducedMotion: "reduce" });
     assert.equal(await page.locator(".theme-orb").evaluate(orb => getComputedStyle(orb).transitionDuration), "0s");
     await page.emulateMedia({ reducedMotion: "no-preference", colorScheme: "light" });
-    assert.equal(await page.locator(".lecture-label input").count(), 42);
+    assert.equal(await page.locator(".lecture-label input").count(), 45);
     await page.locator('[data-exam="medical-ethics"]').click();
     assert.equal(await page.locator(".lecture-label input").count(), 9);
     assert.equal(await page.locator("#lecture-list a").count(), 0);
@@ -102,7 +108,7 @@ async function main() {
     assert.equal(await page.locator(researchCard).getAttribute("aria-current"), "true");
     await page.locator('[data-check="research/7"]').check();
     assert.equal(await page.locator(`${researchCard} .card-count`).innerText(), "1 / 7 done");
-    assert.equal(await page.locator("#overall-count").innerText(), "1 / 195");
+    assert.equal(await page.locator("#overall-count").innerText(), "1 / 201");
     assert.equal(await page.locator('#matrix [data-lecture="research/7"]').getAttribute("class"), "marked");
     await page.reload();
     assert.equal(await page.locator('[data-check="research/7"]').isChecked(), true);
@@ -110,9 +116,10 @@ async function main() {
     assert.equal(await toggle.getAttribute("aria-checked"), "true");
     await page.locator('[data-exam="uro-2"]').click();
     assert.match(await page.locator("#scope-note").innerText(), /Paper 2 covers Study Guide Part 1/);
-    assert.equal(await page.locator(".lecture-label input").count(), 41);
-    assert.equal(await page.locator("#supplementary-sessions li").count(), 3);
-    assert.equal(await page.locator("#supplementary-sessions input").count(), 0);
+    assert.equal(await page.locator(".lecture-label input").count(), 44);
+    assert.equal(await page.getByRole("heading", { name: /^Clinical/ }).count(), 1);
+    assert.equal(await page.getByRole("checkbox", { name: /Acute kidney injury/ }).count(), 1);
+    assert.equal(await page.getByRole("checkbox", { name: /Renal radiology/ }).count(), 0);
     await page.locator('[data-exam="git-1"]').click();
     assert.equal(await page.locator(".book-reference").count(), 12);
     assert.equal(await page.locator("#scope-note").isVisible(), true);
@@ -132,8 +139,8 @@ async function main() {
     ]);
 
     const legacy = Buffer.from(JSON.stringify({
-      version: 1, completed: { "uro-1/39": true, "uro-1/39/anki": true, "uro-2/C1": true },
-      boxes: { "uro-1": [{ id: "anki", label: "Anki" }] }
+      version: 1, completed: { "uro-1/39": true, "uro-1/39/anki": true, "uro-2/C1": true, "git-2/46": true, "git-2/46/cards": true },
+      boxes: { "uro-1": [{ id: "anki", label: "Anki" }], "git-2": [{ id: "cards", label: "Flashcards" }] }
     }));
     await page.getByRole("button", { name: "Progress backup" }).click();
     await page.locator("#backup-file").setInputFiles({ name: "legacy.json", mimeType: "application/json", buffer: legacy });
@@ -141,6 +148,9 @@ async function main() {
     await page.getByRole("button", { name: "Close progress backup" }).click();
     assert.equal(await page.locator(first).isChecked(), true);
     assert.equal(await page.locator('[data-check="uro-1/39/anki"]').isChecked(), true);
+    assert.equal(await page.getByRole("checkbox", { name: "C1 Renal history and examination", exact: true }).isChecked(), true);
+    assert.equal(await page.getByRole("checkbox", { name: "C4 Genital tract infection", exact: true }).count(), 1);
+    assert.equal(await page.getByRole("checkbox", { name: /Acute kidney injury/ }).count(), 0);
 
     await page.locator("#session-toggle").hover();
     await page.getByRole("button", { name: "Session 2", exact: true }).click();
@@ -169,15 +179,19 @@ async function main() {
     assert.equal(await page.getByLabel("Final — Paper 2").getAttribute("aria-invalid"), "true");
     assert.equal(await page.locator("#marks-prediction").innerText(), "");
     await page.getByLabel("Final — Paper 2").fill("2");
-    await page.locator("#marks-module").selectOption("MGL-3");
+    await page.getByRole("button", { name: "GIT", exact: true }).click();
     assert.match(await page.locator("#marks-pass-rule").innerText(), /156 overall and 41.6 \/ 104/);
     await page.getByLabel("Final — Paper 1").fill("36");
     await page.getByLabel("Final — Paper 2").fill("5.60");
     assert.match(await page.locator("#marks-gate").innerText(), /Requirement met/);
-    await page.locator("#marks-module").selectOption("MUG-3");
+    await page.getByRole("button", { name: "Urogenital", exact: true }).click();
     assert.equal(await page.getByLabel("Assessment 1", { exact: true }).inputValue(), "25");
     await scan(page);
+    await page.setViewportSize({ width: 635, height: 724 });
+    assert.equal(await page.locator("#marks-module button").count(), 2);
+    assert.ok((await page.locator("#marks-module").boundingBox()).width >= 260);
     if (previews) await page.screenshot({ path: path.join(previews, "Marks calculator dark mode.png") });
+    await page.setViewportSize({ width: 1440, height: 1050 });
     await page.getByRole("button", { name: "Close marks calculator" }).click();
 
     await page.locator(researchCard).click();
@@ -188,7 +202,7 @@ async function main() {
     const saved = JSON.parse(await fs.readFile(await (await downloading).path(), "utf8"));
     assert.equal(saved.session, 2);
     assert.equal(saved.marks["MGL-3"]["git-final-2"], "5.60");
-    assert.deepEqual(saved.completed, { "uro-1/39": true, "uro-1/39/anki": true, "uro-2/C1": true, "research/7": true });
+    assert.deepEqual(saved.completed, { "uro-1/39": true, "uro-1/39/anki": true, "uro-2/C1": true, "research/7": true, "git-2/46": true, "git-2/46/cards": true });
     assert.deepEqual(errors, []);
     await page.getByRole("button", { name: "Close progress backup" }).click();
 
@@ -197,19 +211,41 @@ async function main() {
     await secondTab.waitForFunction(() => navigator.serviceWorker.controller !== null);
     await page.bringToFront();
     await page.getByRole("button", { name: "Progress backup" }).click();
+    nextRelease = true;
+    staleAsset = true;
+    const staleInstall = await page.evaluate(async () => {
+      const registration = await navigator.serviceWorker.getRegistration();
+      const result = new Promise(resolve => registration.addEventListener("updatefound", () => {
+        const candidate = registration.installing;
+        candidate.addEventListener("statechange", () => {
+          if (["redundant", "activated"].includes(candidate.state)) resolve(candidate.state);
+        });
+      }, { once: true }));
+      await registration.update().catch(() => {});
+      return result;
+    });
+    assert.equal(staleInstall, "redundant", "A stale release file must prevent activation");
+    assert.equal(await page.locator("html").getAttribute("data-release"), "8");
+    staleAsset = false;
     const workerChanged = page.evaluate(() => new Promise(resolve => {
       navigator.serviceWorker.addEventListener("controllerchange", () => resolve(), { once: true });
     }));
-    nextRelease = true;
     await page.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
     await workerChanged;
     assert.equal(secondTab.isClosed(), false);
     assert.equal(await page.locator("#backup-dialog").isVisible(), true);
-    assert.equal(await page.locator("html").getAttribute("data-test-release"), null);
+    assert.equal(await page.locator("html").getAttribute("data-release"), "8");
     await page.getByRole("button", { name: "Close progress backup" }).click();
-    await page.waitForFunction(() => document.documentElement.dataset.testRelease === "updated", null, { timeout: 10000 });
+    await page.waitForFunction(() => document.documentElement.dataset.release === "9", null, { timeout: 10000 });
     assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
     assert.equal(await page.locator('[data-check="research/7"]').isChecked(), true);
+    await page.locator('[data-exam="git-1"]').click();
+    assert.equal(await page.locator('[data-check="git-2/46"]').isChecked(), true);
+    assert.equal(await page.locator('[data-check="git-2/46/cards"]').isChecked(), true);
+    await page.getByRole("button", { name: "Marks calculator" }).click();
+    await page.getByRole("button", { name: "GIT", exact: true }).click();
+    assert.equal(await page.getByLabel("Final — Paper 2").inputValue(), "5.60");
+    await page.getByRole("button", { name: "Close marks calculator" }).click();
     await context.close();
     context = null;
 
@@ -234,7 +270,7 @@ async function main() {
     await mobile.evaluate(() => document.fonts.ready);
     if (previews) await mobile.screenshot({ path: path.join(previews, "Study Tracker dark mobile.png") });
     await mobile.getByRole("button", { name: "Marks calculator" }).tap();
-    await mobile.locator("#marks-module").selectOption("MGL-3");
+    await mobile.getByRole("button", { name: "GIT", exact: true }).click();
     await mobile.getByLabel("Final — Paper 1").fill("36");
     await mobile.getByLabel("Final — Paper 2").fill("5,6");
     assert.match(await mobile.locator("#marks-gate").innerText(), /Requirement met/);
@@ -264,12 +300,14 @@ async function main() {
     assert.equal(await offline.locator(first).isChecked(), false);
     await offline.getByRole("button", { name: "Marks calculator" }).click();
     assert.equal(await offline.getByLabel("Assessment 2", { exact: true }).inputValue(), "23");
+    await offline.getByRole("button", { name: "GIT", exact: true }).click();
+    assert.equal(await offline.getByLabel("Final — Paper 2").inputValue(), "5.60");
     assert.equal(await offline.evaluate(async () => {
       const pdf = await fetch("./urogenital-final-checklist.pdf");
       return pdf.ok && pdf.headers.get("content-type") === "application/pdf";
     }), true);
 
-    console.log("Chromium and WebKit passed. Theme switch and motion preferences, session switching, Research checklist, legacy backups, calculator, light/dark axe checks, live upgrade with an older tab open, offline restart and PDF.");
+    console.log("Chromium and WebKit passed. Theme switch and motion preferences, session switching, Research checklist, legacy backups, calculator, light/dark axe checks, verified release upgrade with a stale file, moved GIT progress, marks persistence, offline restart and PDF.");
   } finally {
     await context?.close();
     await safari?.close();

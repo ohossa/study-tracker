@@ -7,16 +7,15 @@ const emptyProgress = () => ({ version: 1, completed: {}, boxes: {}, session: 1,
 const checklistExams = [...EXAMS, ...ADDITIONAL_EXAMS];
 const examsById = new Map(checklistExams.map(exam => [exam.id, exam]));
 const entriesByExam = new Map(checklistExams.map(exam => [exam.id, exam.sections.flatMap(section => section.entries)]));
-// Keep former clinical checkmarks readable in old saves and backups.
-const entryKeys = new Set(checklistExams.flatMap(exam =>
-  [...entriesByExam.get(exam.id), ...(exam.supplementary ?? [])].map(entry => keyFor(exam, entry))
-));
+const identifier = /^[a-zA-Z0-9][a-zA-Z0-9-]{0,63}$/;
+const entryNumber = /^[A-Z]?\d{1,4}$/;
 const dateFormat = new Intl.DateTimeFormat("en-GB", { weekday: "short", month: "short", day: "numeric", timeZone: "Africa/Cairo" });
 const timeFormat = new Intl.DateTimeFormat("en-GB", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Africa/Cairo" });
 
 let selected = examsById.get(location.hash.slice(1)) ?? EXAMS[0];
 let progress = emptyProgress();
 let storageAvailable = true;
+let unreadableSave = false;
 let offlineReady = false;
 let editingBox = null;
 let pendingRestore = null;
@@ -28,8 +27,18 @@ function element(tag, className, text) {
   return node;
 }
 
+function savedPaper(exam, entry) {
+  if (entry.progressPaper) return entry.progressPaper;
+  // Use the original GIT IDs so changing papers does not change a saved lecture key.
+  const number = Number(entry.number);
+  if (["git-1", "git-2"].includes(exam.id) && Number.isInteger(number) && number >= 1 && number <= 96) {
+    return number <= 45 ? "git-1" : "git-2";
+  }
+  return exam.id;
+}
+
 function keyFor(exam, entry, extraId) {
-  return [exam.id, entry.number, extraId].filter(Boolean).join("/");
+  return [extraId ? exam.id : savedPaper(exam, entry), entry.number, extraId].filter(Boolean).join("/");
 }
 
 function isRecord(value) {
@@ -44,11 +53,11 @@ function parseProgress(text) {
   const clean = emptyProgress();
   const extrasByExam = new Map();
   for (const [examId, boxes] of Object.entries(data.boxes)) {
-    if (!examsById.has(examId) || !Array.isArray(boxes)) throw new Error("Invalid checkbox list.");
+    if (!identifier.test(examId) || !Array.isArray(boxes)) throw new Error("Invalid checkbox list.");
     const ids = new Set();
     const labels = new Set();
     clean.boxes[examId] = boxes.map(box => {
-      if (!isRecord(box) || typeof box.id !== "string" || !/^[a-zA-Z0-9-]{1,64}$/.test(box.id) ||
+      if (!isRecord(box) || typeof box.id !== "string" || !identifier.test(box.id) ||
           ids.has(box.id) || typeof box.label !== "string" || !box.label.trim() || box.label.length > 32 ||
           labels.has(box.label.trim().toLowerCase())) {
         throw new Error("Invalid custom checkbox.");
@@ -61,7 +70,7 @@ function parseProgress(text) {
   }
   for (const [key, checked] of Object.entries(data.completed)) {
     const [examId, number, extraId, ...rest] = key.split("/");
-    if (checked !== true || rest.length || !entryKeys.has(keyFor({ id: examId }, { number })) ||
+    if (checked !== true || rest.length || !identifier.test(examId) || !entryNumber.test(number ?? "") ||
         (extraId !== undefined && !extrasByExam.get(examId)?.has(extraId))) {
       throw new Error("Invalid completed item.");
     }
@@ -74,12 +83,10 @@ function parseProgress(text) {
   if (data.marks !== undefined) {
     if (!isRecord(data.marks)) throw new Error("Invalid saved marks.");
     for (const [id, scores] of Object.entries(data.marks)) {
-      const preset = MARKS_PRESETS.find(item => item.id === id);
-      if (!preset || !isRecord(scores)) throw new Error("Invalid marks preset.");
+      if (!identifier.test(id) || !isRecord(scores)) throw new Error("Invalid marks preset.");
       clean.marks[id] = {};
       for (const [sectionId, score] of Object.entries(scores)) {
-        const section = preset.sections.find(item => item.id === sectionId);
-        if (!section || scoreInCents(score, section.max) === null) throw new Error("Invalid saved mark.");
+        if (!identifier.test(sectionId) || scoreInCents(score, Number.MAX_SAFE_INTEGER / 100) === null) throw new Error("Invalid saved mark.");
         clean.marks[id][sectionId] = score;
       }
     }
@@ -88,12 +95,20 @@ function parseProgress(text) {
 }
 
 function readSavedProgress() {
+  let value;
   try {
-    const value = localStorage.getItem(STORAGE_KEY);
-    progress = value === null ? emptyProgress() : parseProgress(value);
-    storageAvailable = true;
+    value = localStorage.getItem(STORAGE_KEY);
   } catch {
     storageAvailable = false;
+    return;
+  }
+  try {
+    progress = value === null ? emptyProgress() : parseProgress(value);
+    storageAvailable = true;
+    unreadableSave = false;
+  } catch {
+    storageAvailable = false;
+    unreadableSave = true;
   }
 }
 
@@ -108,13 +123,18 @@ function showSaveStatus() {
   }
 }
 
-function saveProgress(update) {
+function saveProgress(update, { restoring = false } = {}) {
   // Pull the latest saved state before editing so alternating tabs retain each other's changes.
   if (storageAvailable) readSavedProgress();
   update(progress);
+  if (unreadableSave && !restoring) {
+    showSaveStatus();
+    return;
+  }
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
     storageAvailable = true;
+    unreadableSave = false;
   } catch {
     storageAvailable = false;
   }
@@ -244,11 +264,6 @@ function selectExam(exam) {
   const note = byId("scope-note");
   note.hidden = !exam.scopeNote;
   note.textContent = exam.scopeNote ?? "";
-  const supplementary = byId("supplementary-sessions");
-  supplementary.hidden = !exam.supplementary;
-  supplementary.querySelector("ul").replaceChildren(
-    ...(exam.supplementary ?? []).map(entry => element("li", "", entry.title))
-  );
   byId("search").value = "";
   byId("status").value = "";
   const subjects = [...new Set(entriesByExam.get(exam.id).map(entry => entry.subject))].sort();
@@ -274,11 +289,19 @@ function lectureRow(entry, boxes) {
   if (entry.reference) title.append(element("small", "book-reference", entry.reference));
   label.append(createCheckbox(keyFor(selected, entry)), element("span", "lecture-number", entry.number), title);
   row.append(label);
-  if (boxes.length) {
+  const originatingPaper = savedPaper(selected, entry);
+  const extraOptions = boxes.map(box => ({ key: keyFor(selected, entry, box.id), label: box.label }));
+  if (originatingPaper !== selected.id) {
+    const original = examsById.get(originatingPaper);
+    for (const box of progress.boxes[originatingPaper] ?? []) {
+      extraOptions.push({ key: keyFor(original, entry, box.id), label: `${box.label} (${original.name})` });
+    }
+  }
+  if (extraOptions.length) {
     const options = element("div", "extra-options");
-    for (const box of boxes) {
+    for (const box of extraOptions) {
       const option = element("label");
-      const input = createCheckbox(keyFor(selected, entry, box.id));
+      const input = createCheckbox(box.key);
       input.setAttribute("aria-label", `${box.label} for ${entry.number} ${entry.title}`);
       option.append(input, element("span", "", box.label));
       options.append(option);
@@ -398,8 +421,9 @@ function renderExtraSettings() {
       if (!window.confirm(`Remove “${box.label}” and its checkmarks from ${selected.name}?`)) return;
       saveProgress(state => {
         state.boxes[selected.id] = (state.boxes[selected.id] ?? []).filter(item => item.id !== box.id);
-        for (const entry of [...entriesByExam.get(selected.id), ...(selected.supplementary ?? [])]) {
-          delete state.completed[keyFor(selected, entry, box.id)];
+        for (const key of Object.keys(state.completed)) {
+          const [examId, , extraId] = key.split("/");
+          if (examId === selected.id && extraId === box.id) delete state.completed[key];
         }
       });
       resetExtraForm();
@@ -494,7 +518,7 @@ byId("backup-file").addEventListener("change", async event => {
 
 byId("confirm-restore").addEventListener("click", () => {
   if (!pendingRestore) return;
-  saveProgress(() => { progress = pendingRestore; });
+  saveProgress(() => { progress = pendingRestore; }, { restoring: true });
   pendingRestore = null;
   byId("restore-review").hidden = true;
   renderLectures();
@@ -563,7 +587,7 @@ if ("serviceWorker" in navigator && ["http:", "https:"].includes(location.protoc
   let reloading = false;
 
   function applyUpdate() {
-    if (!pendingUpdate || reloading || document.hidden || document.querySelector("dialog[open]")) return;
+    if (!pendingUpdate || reloading || document.hidden || !storageAvailable || document.querySelector("dialog[open]")) return;
     reloading = true;
     location.reload();
   }

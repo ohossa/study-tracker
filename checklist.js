@@ -287,6 +287,28 @@ const EXAMS = [
             "page": 2
           }
         ]
+      },
+      {
+        "name": "Clinical",
+        "entries": [
+          {
+            "number": "C4",
+            "title": "Genital tract infection",
+            "subject": "Clinical"
+          },
+          {
+            "number": "C3",
+            "title": "Renal radiology",
+            "subject": "Clinical",
+            "progressPaper": "uro-2"
+          },
+          {
+            "number": "C1",
+            "title": "Renal history and examination",
+            "subject": "Clinical",
+            "progressPaper": "uro-2"
+          }
+        ]
       }
     ],
     "sessions": [
@@ -588,6 +610,26 @@ const EXAMS = [
             "page": 4
           }
         ]
+      },
+      {
+        "name": "Clinical",
+        "entries": [
+          {
+            "number": "C5",
+            "title": "Acute kidney injury",
+            "subject": "Clinical"
+          },
+          {
+            "number": "C6",
+            "title": "Chronic kidney disease",
+            "subject": "Clinical"
+          },
+          {
+            "number": "C2",
+            "title": "Urinary tract infection",
+            "subject": "Clinical"
+          }
+        ]
       }
     ],
     "sessions": [
@@ -600,27 +642,7 @@ const EXAMS = [
         "2027-01-04T11:15:00+02:00"
       ]
     ],
-    "scopeNote": "Paper 2 covers Study Guide Part 1, confirmed by the module coordinator.",
-    "supplementary": [
-      {
-        "number": "C1",
-        "title": "Clinical History",
-        "subject": "Clinical Sessions",
-        "page": 4
-      },
-      {
-        "number": "C2",
-        "title": "Urinary tract infections",
-        "subject": "Clinical Sessions",
-        "page": 4
-      },
-      {
-        "number": "C3",
-        "title": "Renal Radiology",
-        "subject": "Clinical Sessions",
-        "page": 4
-      }
-    ]
+    "scopeNote": "Paper 2 covers Study Guide Part 1, confirmed by the module coordinator."
   },
   {
     "id": "git-1",

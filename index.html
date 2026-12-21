@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-release="7">
+<html lang="en" data-release="8">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -56,11 +56,11 @@
       </div>
       <div class="progress-board">
         <div class="board-heading">
-          <div><span class="board-label">Overall progress</span><strong id="overall-count">0<span> / 195</span></strong></div>
+          <div><span class="board-label">Overall progress</span><strong id="overall-count">0<span> / 201</span></strong></div>
           <span class="board-percent" id="overall-percent">0%</span>
         </div>
         <div class="matrix" id="matrix" aria-hidden="true"></div>
-        <p class="board-caption">One square per lecture</p>
+        <p class="board-caption">One square per checklist item</p>
       </div>
     </section>
 
@@ -113,11 +113,7 @@
       </div>
       <p class="sr-only" id="results-status" aria-live="polite"></p>
       <div id="lecture-list"></div>
-      <aside class="notice supplementary" id="supplementary-sessions" hidden>
-        <h3>Separately scheduled clinical sessions</h3>
-        <p>The Paper 2 notice specifies the Part 1 study guide. These sessions are kept here for reference.</p>
-        <ul></ul>
-      </aside>
+
     </section>
     <footer>
       <a class="print-link" href="./year-3-checklist.pdf" download>Download printable checklist (PDF)</a>
@@ -161,9 +157,7 @@
       <h2 id="marks-title">Marks calculator</h2>
       <form method="dialog"><button class="close" aria-label="Close marks calculator">×</button></form>
     </header>
-    <label class="module-select" for="marks-module">Module
-      <span class="select-control"><select id="marks-module"></select></span>
-    </label>
+    <div class="marks-modules" id="marks-module" role="group" aria-label="Marks module"></div>
     <div class="marks-layout">
       <div class="marks-fields" id="marks-fields"></div>
       <div class="marks-summary">
