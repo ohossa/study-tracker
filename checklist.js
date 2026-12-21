@@ -299,7 +299,7 @@ const EXAMS = [
         "2026-12-30T12:05:00+02:00"
       ]
     ],
-    "scopeNote": "For male reproductive physiology (43–44), use the 2026–27 faculty update alongside Book 2."
+    "scopeNote": "Paper 1 covers Study Guide Part 2, confirmed by the module coordinator. For lectures 43–44, use the 2026–27 male reproductive physiology update."
   },
   {
     "id": "uro-2",
@@ -588,29 +588,6 @@ const EXAMS = [
             "page": 4
           }
         ]
-      },
-      {
-        "name": "Clinical Sessions",
-        "entries": [
-          {
-            "number": "C1",
-            "title": "Clinical History",
-            "subject": "Clinical Sessions",
-            "page": 4
-          },
-          {
-            "number": "C2",
-            "title": "Urinary tract infections",
-            "subject": "Clinical Sessions",
-            "page": 4
-          },
-          {
-            "number": "C3",
-            "title": "Renal Radiology",
-            "subject": "Clinical Sessions",
-            "page": 4
-          }
-        ]
       }
     ],
     "sessions": [
@@ -623,7 +600,27 @@ const EXAMS = [
         "2027-01-04T11:15:00+02:00"
       ]
     ],
-    "clinicalNote": "Final-paper inclusion is unconfirmed."
+    "scopeNote": "Paper 2 covers Study Guide Part 1, confirmed by the module coordinator.",
+    "supplementary": [
+      {
+        "number": "C1",
+        "title": "Clinical History",
+        "subject": "Clinical Sessions",
+        "page": 4
+      },
+      {
+        "number": "C2",
+        "title": "Urinary tract infections",
+        "subject": "Clinical Sessions",
+        "page": 4
+      },
+      {
+        "number": "C3",
+        "title": "Renal Radiology",
+        "subject": "Clinical Sessions",
+        "page": 4
+      }
+    ]
   },
   {
     "id": "git-1",

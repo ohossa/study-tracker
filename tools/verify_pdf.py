@@ -19,7 +19,7 @@ def main():
         for index, exam in enumerate(exams):
             page = document[index]
             text = page.get_text()
-            assert exam["name"] in text and (exam.get("bookLabel") or f'Book {exam["book"]}') in text
+            assert exam["name"] in text and (exam.get("bookLabel") or f'Study Guide Part {exam["book"]}') in text
             for index, session in enumerate(exam["sessions"], 1):
                 assert f"Session {index}" in text and " – ".join(map(time_label, session)) in text
             assert not re.search(r"\bEMP\b", text)
@@ -36,8 +36,9 @@ def main():
                 end_x = page.rect.width / 2 - 4 if box.x0 < page.rect.width / 2 else page.rect.width - 30
                 row_text = page.get_text(clip=fitz.Rect(box.x1 + 1, box.y0 - 2, end_x, end_y))
                 assert normalize(row_text).startswith(normalize(f'{entry["number"]} {entry["title"]}')), (exam["name"], entry["number"], row_text)
-            if exam.get("clinicalNote"):
-                assert "final-paper inclusion is unconfirmed" in text
+            if exam.get("supplementary"):
+                assert "Separately scheduled clinical sessions" in text
+                assert all(entry["title"] not in text for entry in exam["supplementary"] if entry["number"] != "C2")
         schedule_page = document[4]
         schedule_text = schedule_page.get_text()
         additional = read_additional_exams()
@@ -51,7 +52,22 @@ def main():
         assert len(research_boxes) == 7
         for entry in research["sections"][0]["entries"]:
             assert entry["title"] in schedule_text
-        print("Verified five PDF pages, all twelve session windows, and 189 one-checkbox rows.")
+        print("Verified five Year 3 pages, all twelve session windows, and 186 one-checkbox rows.")
+    with fitz.open(ROOT / "urogenital-final-checklist.pdf") as document:
+        assert len(document) == 2
+        assert [row[1] for row in document.get_toc()] == ["Urogenital 1", "Urogenital 2"]
+        for index, exam in enumerate(exams[:2]):
+            page = document[index]
+            text = page.get_text()
+            assert f'Study Guide Part {exam["book"]}' in text
+            assert f"Paper {index + 1}" in text
+            assert "GIT" not in text and "Research" not in text and "Ethics" not in text
+            count = sum(abs(drawing["rect"].width - 10) < .01 and abs(drawing["rect"].height - 10) < .01
+                        for drawing in page.get_drawings())
+            assert count == [42, 41][index]
+            for session in exam["sessions"]:
+                assert " – ".join(map(time_label, session)) in text
+        print("Verified two Urogenital final pages and 83 one-checkbox rows.")
     with Image.open(ROOT / "assets" / "share-preview.png") as preview:
         assert preview.size == (1200, 630)
         preview.verify()

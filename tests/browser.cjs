@@ -10,7 +10,7 @@ const files = new Map([
   ["", "text/html"], ["index.html", "text/html"], ["style.css", "text/css"],
   ["icon.svg", "image/svg+xml"], ["assets/dm-sans.woff2", "font/woff2"],
   ["assets/instrument-serif.woff2", "font/woff2"], ["assets/share-preview.png", "image/png"],
-  ["year-3-checklist.pdf", "application/pdf"],
+  ["year-3-checklist.pdf", "application/pdf"], ["urogenital-final-checklist.pdf", "application/pdf"],
   ...["checklist", "exam-timings", "theme", "app", "marks-presets", "marks-rules", "marks-ui", "sw"]
     .map(name => [`${name}.js`, "text/javascript"])
 ]);
@@ -29,6 +29,7 @@ async function scan(page) {
 
 async function main() {
   const prefix = "/study-tracker/";
+  let nextRelease = false;
   const server = createServer(async (request, response) => {
     const url = new URL(request.url, "http://127.0.0.1");
     const file = url.pathname.startsWith(prefix) ? url.pathname.slice(prefix.length) : null;
@@ -37,7 +38,16 @@ async function main() {
       return;
     }
     response.writeHead(200, { "Content-Type": files.get(file) });
-    response.end(await fs.readFile(path.join(root, file || "index.html")));
+    const content = await fs.readFile(path.join(root, file || "index.html"));
+    if (file === "sw.js") {
+      // Simulate a legacy worker that normally waits for open tabs to close.
+      const script = content.toString();
+      response.end(nextRelease ? script.replace(/v\d+`;/, "upgrade-test`;") : script.replace("await self.skipWaiting();", ""));
+    } else if (nextRelease && (!file || file === "index.html")) {
+      response.end(content.toString().replace("<html ", '<html data-test-release="updated" '));
+    } else {
+      response.end(content);
+    }
   });
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
   const base = `http://127.0.0.1:${server.address().port}${prefix}`;
@@ -80,7 +90,10 @@ async function main() {
     assert.equal(await page.locator('[data-check="research/7"]').isChecked(), true);
     assert.equal(await toggle.getAttribute("aria-checked"), "true");
     await page.locator('[data-exam="uro-2"]').click();
-    assert.match(await page.locator(".clinical-note").innerText(), /unconfirmed/);
+    assert.match(await page.locator("#scope-note").innerText(), /Paper 2 covers Study Guide Part 1/);
+    assert.equal(await page.locator(".lecture-label input").count(), 41);
+    assert.equal(await page.locator("#supplementary-sessions li").count(), 3);
+    assert.equal(await page.locator("#supplementary-sessions input").count(), 0);
     await page.locator('[data-exam="git-1"]').click();
     assert.equal(await page.locator(".book-reference").count(), 12);
     assert.equal(await page.locator("#scope-note").isVisible(), true);
@@ -91,7 +104,7 @@ async function main() {
     ]);
 
     const legacy = Buffer.from(JSON.stringify({
-      version: 1, completed: { "uro-1/39": true, "uro-1/39/anki": true },
+      version: 1, completed: { "uro-1/39": true, "uro-1/39/anki": true, "uro-2/C1": true },
       boxes: { "uro-1": [{ id: "anki", label: "Anki" }] }
     }));
     await page.getByRole("button", { name: "Progress backup" }).click();
@@ -147,8 +160,21 @@ async function main() {
     const saved = JSON.parse(await fs.readFile(await (await downloading).path(), "utf8"));
     assert.equal(saved.session, 2);
     assert.equal(saved.marks["MGL-3"]["git-final-2"], "5.60");
-    assert.deepEqual(saved.completed, { "uro-1/39": true, "uro-1/39/anki": true, "research/7": true });
+    assert.deepEqual(saved.completed, { "uro-1/39": true, "uro-1/39/anki": true, "uro-2/C1": true, "research/7": true });
     assert.deepEqual(errors, []);
+    await page.getByRole("button", { name: "Close progress backup" }).click();
+
+    const secondTab = await context.newPage();
+    await secondTab.goto(base);
+    await secondTab.waitForFunction(() => navigator.serviceWorker.controller !== null);
+    nextRelease = true;
+    await page.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
+    await page.locator("#reload-update").waitFor();
+    assert.equal(secondTab.isClosed(), false);
+    await page.locator("#reload-update").click();
+    await page.waitForFunction(() => document.documentElement.dataset.testRelease === "updated");
+    assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
+    assert.equal(await page.locator('[data-check="research/7"]').isChecked(), true);
     await context.close();
     context = null;
 
@@ -201,11 +227,11 @@ async function main() {
     await offline.getByRole("button", { name: "Marks calculator" }).click();
     assert.equal(await offline.getByLabel("Assessment 2", { exact: true }).inputValue(), "23");
     assert.equal(await offline.evaluate(async () => {
-      const pdf = await fetch("./year-3-checklist.pdf");
+      const pdf = await fetch("./urogenital-final-checklist.pdf");
       return pdf.ok && pdf.headers.get("content-type") === "application/pdf";
     }), true);
 
-    console.log("Chromium and WebKit passed. Theme switch and motion preferences, session switching, Research checklist, legacy backups, calculator, light/dark axe checks, offline restart and PDF.");
+    console.log("Chromium and WebKit passed. Theme switch and motion preferences, session switching, Research checklist, legacy backups, calculator, light/dark axe checks, live upgrade with an older tab open, offline restart and PDF.");
   } finally {
     await context?.close();
     await safari?.close();

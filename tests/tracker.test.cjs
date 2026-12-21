@@ -9,17 +9,17 @@ const read = name => readFileSync(resolve(__dirname, "..", name), "utf8");
 const exams = JSON.parse(read("checklist.js").trim().slice("const EXAMS = ".length, -1));
 const [uro, git] = presets;
 
-test("the original exam scopes and all 182 unique checklist items remain", () => {
+test("the paper scopes contain all 179 numbered lectures, with the clinical sessions separate", () => {
   assert.deepEqual(exams.map(exam => [exam.name, exam.book]), [
     ["Urogenital 1", 2], ["Urogenital 2", 1], ["GIT 1", 1], ["GIT 2", 2]
   ]);
-  assert.deepEqual(exams.map(exam => exam.sections.flatMap(section => section.entries).length), [42, 44, 45, 51]);
+  assert.deepEqual(exams.map(exam => exam.sections.flatMap(section => section.entries).length), [42, 41, 45, 51]);
   for (const [start, end, count] of [[0, 2, 83], [2, 4, 96]]) {
     const entries = exams.slice(start, end).flatMap(exam => exam.sections.flatMap(section => section.entries));
     const numbers = entries.map(entry => entry.number).filter(number => !number.startsWith("C")).map(Number);
     assert.deepEqual(numbers.sort((left, right) => left - right), Array.from({ length: count }, (_, i) => i + 1));
   }
-  assert.deepEqual(exams[1].sections.at(-1).entries.map(entry => entry.number), ["C1", "C2", "C3"]);
+  assert.deepEqual(exams[1].supplementary.map(entry => entry.number), ["C1", "C2", "C3"]);
 });
 
 test("both Cairo windows match the timetable for each exam", () => {
@@ -113,5 +113,7 @@ test("GIT cross-volume readings and uncertain clinical sessions are visible", ()
     assert.equal(entry.reference, "Books 1 & 2");
     assert.match(exams[examIndex].scopeNote, /Confirm the final lecture scope/);
   }
-  assert.match(exams[1].clinicalNote, /unconfirmed/);
+  assert.match(exams[0].scopeNote, /Paper 1 covers Study Guide Part 2, confirmed/);
+  assert.match(exams[1].scopeNote, /Paper 2 covers Study Guide Part 1, confirmed/);
+  assert.ok(exams[1].sections.every(section => section.name !== "Clinical Sessions"));
 });

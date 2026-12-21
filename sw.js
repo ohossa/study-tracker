@@ -2,7 +2,7 @@
 
 const scope = self.registration.scope;
 const cachePrefix = `emp-study-tracker:${scope}:`;
-const cacheName = `${cachePrefix}v3`;
+const cacheName = `${cachePrefix}v4`;
 const home = new URL("index.html", scope).href;
 const assets = [
   "index.html",
@@ -15,6 +15,7 @@ const assets = [
   "marks-ui.js",
   "assets/share-preview.png",
   "year-3-checklist.pdf",
+  "urogenital-final-checklist.pdf",
   "style.css",
   "icon.svg",
   "assets/dm-sans.woff2",
@@ -23,9 +24,12 @@ const assets = [
 const assetSet = new Set(assets);
 
 self.addEventListener("install", event => {
-  event.waitUntil(caches.open(cacheName).then(cache =>
-    cache.addAll(assets.map(url => new Request(url, { cache: "reload" })))
-  ));
+  event.waitUntil((async () => {
+    const cache = await caches.open(cacheName);
+    await cache.addAll(assets.map(url => new Request(url, { cache: "reload" })));
+    // Activate after the complete snapshot is ready, even with old tabs open.
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener("activate", event => {

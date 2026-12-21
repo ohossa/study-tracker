@@ -7,7 +7,10 @@ const emptyProgress = () => ({ version: 1, completed: {}, boxes: {}, session: 1,
 const checklistExams = [...EXAMS, ...ADDITIONAL_EXAMS.filter(exam => exam.sections)];
 const examsById = new Map(checklistExams.map(exam => [exam.id, exam]));
 const entriesByExam = new Map(checklistExams.map(exam => [exam.id, exam.sections.flatMap(section => section.entries)]));
-const entryKeys = new Set(checklistExams.flatMap(exam => entriesByExam.get(exam.id).map(entry => keyFor(exam, entry))));
+// Keep former clinical checkmarks readable in old saves and backups.
+const entryKeys = new Set(checklistExams.flatMap(exam =>
+  [...entriesByExam.get(exam.id), ...(exam.supplementary ?? [])].map(entry => keyFor(exam, entry))
+));
 const dateFormat = new Intl.DateTimeFormat("en-GB", { weekday: "short", month: "short", day: "numeric", timeZone: "Africa/Cairo" });
 const timeFormat = new Intl.DateTimeFormat("en-GB", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Africa/Cairo" });
 
@@ -267,6 +270,11 @@ function selectExam(exam) {
   const note = byId("scope-note");
   note.hidden = !exam.scopeNote;
   note.textContent = exam.scopeNote ?? "";
+  const supplementary = byId("supplementary-sessions");
+  supplementary.hidden = !exam.supplementary;
+  supplementary.querySelector("ul").replaceChildren(
+    ...(exam.supplementary ?? []).map(entry => element("li", "", entry.title))
+  );
   byId("search").value = "";
   byId("status").value = "";
   const subjects = [...new Set(entriesByExam.get(exam.id).map(entry => entry.subject))].sort();
@@ -330,9 +338,6 @@ function renderLectures() {
     summary.dataset.section = index;
     heading.append(summary);
     group.append(heading);
-    if (section.name === "Clinical Sessions" && selected.clinicalNote) {
-      group.append(element("p", "clinical-note", selected.clinicalNote));
-    }
     group.append(...entries.map(entry => lectureRow(entry, boxes)));
     groups.append(group);
   }
@@ -418,7 +423,7 @@ function renderExtraSettings() {
       if (!window.confirm(`Remove “${box.label}” and its checkmarks from ${selected.name}?`)) return;
       saveProgress(state => {
         state.boxes[selected.id] = (state.boxes[selected.id] ?? []).filter(item => item.id !== box.id);
-        for (const entry of entriesByExam.get(selected.id)) {
+        for (const entry of [...entriesByExam.get(selected.id), ...(selected.supplementary ?? [])]) {
           delete state.completed[keyFor(selected, entry, box.id)];
         }
       });
@@ -577,7 +582,14 @@ selectExam(selected);
 showSaveStatus();
 
 if ("serviceWorker" in navigator && ["http:", "https:"].includes(location.protocol)) {
-  navigator.serviceWorker.register("./sw.js")
+  let hadController = Boolean(navigator.serviceWorker.controller);
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    // Keep open checklists intact while the replacement activates.
+    if (hadController) byId("reload-update").hidden = false;
+    hadController = true;
+  });
+  byId("reload-update").addEventListener("click", () => location.reload());
+  navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" })
     .then(() => navigator.serviceWorker.ready)
     .then(() => {
       offlineReady = true;

@@ -58,11 +58,11 @@ def time_label(value):
     return datetime.fromisoformat(value).astimezone(CAIRO).strftime("%I:%M %p").lstrip("0")
 
 
-def draw_pdf(exams, fonts):
+def draw_pdf(exams, fonts, filename, *, include_timetable):
     for name, path in fonts.items():
         pdfmetrics.registerFont(TTFont(name, path))
-    page = canvas.Canvas(str(ROOT / "year-3-checklist.pdf"), pagesize=A4, pageCompression=1, invariant=1)
-    page.setTitle("Year 3 Exam Checklist | Urogenital & GIT")
+    page = canvas.Canvas(str(ROOT / filename), pagesize=A4, pageCompression=1, invariant=1)
+    page.setTitle("Year 3 Exam Checklist" if include_timetable else "Urogenital Final | Paper 1 and Paper 2")
     page.setSubject("Printable Year 3 study checklist, 2026–27")
     width, height = A4
     margin = 34
@@ -80,7 +80,7 @@ def draw_pdf(exams, fonts):
         ) + 3
 
     additional = read_additional_exams()
-    page_count = len(exams) + 1
+    page_count = len(exams) + int(include_timetable)
     for index, exam in enumerate(exams, 1):
         total = sum(len(section["entries"]) for section in exam["sections"])
         page.bookmarkPage(exam["id"])
@@ -89,9 +89,9 @@ def draw_pdf(exams, fonts):
         page.roundRect(margin, height - 146, inner, 112, 10, fill=1, stroke=0)
         color(page, exam["color"])
         page.roundRect(margin + 17, height - 60, 7, 7, 2, fill=1, stroke=0)
-        label(page, "Year 3 exam checklist  /  2026–27", margin + 31, height - 60, 9, "Bold", "#ece3ff")
+        label(page, "Year 3 exam checklist  /  2026–27" if include_timetable else f"Urogenital final  /  Paper {index}", margin + 31, height - 60, 9, "Bold", "#ece3ff")
         label(page, exam["name"], margin + 17, height - 109, 42, "Display", PAPER)
-        book = exam["bookLabel"] if "bookLabel" in exam else f'Book {exam["book"]}'
+        book = exam.get("bookLabel") or f'Study Guide Part {exam["book"]}'
         label(page, f'{book} · {exam["scope"]}', margin + 18, height - 130, 10, "Regular", "#ece3ff")
         color(page, PALE)
         page.roundRect(margin, height - 207, inner, 50, 7, fill=1, stroke=0)
@@ -152,22 +152,27 @@ def draw_pdf(exams, fonts):
                     page.line(x + 1, top + 1.5, x + column - 1, top + 1.5)
                 top -= 3
             assert top > 62, f"Content exceeds printable page for {exam['name']}."
-        if "clinicalNote" in exam:
-            label(page, "Clinical sessions: final-paper inclusion is unconfirmed.", margin, 55, 8.1, "Regular", MUTED)
+        if exam["id"] == "uro-1":
+            label(page, "Coordinator: Study Guide Part 2. Use the 2026–27 physiology update for lectures 43–44.", margin, 55, 8.1, "Regular", MUTED)
+        if exam["id"] == "uro-2":
+            label(page, "Coordinator: Study Guide Part 1. Separately scheduled clinical sessions are listed on the website.", margin, 55, 8.1, "Regular", MUTED)
         if exam["id"] == "git-1":
             label(page, "Book 2 readings: 15, 20, 29, 33, 38–41 and 43–45. Lecture 32 uses both books.", margin, 68, 8.1, "Bold", VIOLET)
         if exam["id"] == "git-2":
             label(page, "Lecture 51 uses both books.", margin, 68, 8.1, "Bold", VIOLET)
-        if "scopeNote" in exam:
+        if exam["id"].startswith("git") and "scopeNote" in exam:
             label(page, exam["scopeNote"], margin, 55, 8.1, "Regular", MUTED)
         page.setStrokeColor(HexColor(LINE))
         page.setLineWidth(.7)
         page.line(margin, 48, width - margin, 48)
-        label(page, "Urogenital & GIT  /  Year 3", margin, 34, 8.5, "Regular", MUTED)
+        label(page, "Urogenital & GIT  /  Year 3" if include_timetable else "Urogenital final  /  Year 3", margin, 34, 8.5, "Regular", MUTED)
         color(page, MUTED)
         page.setFont("Bold", 8.5)
         page.drawRightString(width - margin, 34, f"{index} / {page_count}")
         page.showPage()
+    if not include_timetable:
+        page.save()
+        return
     page.bookmarkPage("exam-timetable")
     page.addOutlineEntry("Exam timetable & Research", "exam-timetable", level=0)
     color(page, NIGHT)
@@ -251,7 +256,8 @@ def main():
         compile_font("dm-sans.woff2", fonts["Regular"], 400)
         compile_font("dm-sans.woff2", fonts["Bold"], 700)
         compile_font("instrument-serif.woff2", fonts["Display"])
-        draw_pdf(exams, fonts)
+        draw_pdf(exams, fonts, "year-3-checklist.pdf", include_timetable=True)
+        draw_pdf(exams[:2], fonts, "urogenital-final-checklist.pdf", include_timetable=False)
         draw_preview(exams, fonts)
 
 
