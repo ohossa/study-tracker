@@ -1,0 +1,95 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+const { resolve } = require("node:path");
+const presets = require("../marks-presets.js");
+const { evaluateMarks, scoreInCents } = require("../marks-rules.js");
+
+const read = name => readFileSync(resolve(__dirname, "..", name), "utf8");
+const exams = JSON.parse(read("checklist.js").trim().slice("const EXAMS = ".length, -1));
+const [uro, git] = presets;
+
+test("the original exam scopes and all 182 unique checklist items remain", () => {
+  assert.deepEqual(exams.map(exam => [exam.name, exam.book]), [
+    ["Urogenital 1", 2], ["Urogenital 2", 1], ["GIT 1", 1], ["GIT 2", 2]
+  ]);
+  assert.deepEqual(exams.map(exam => exam.sections.flatMap(section => section.entries).length), [42, 44, 45, 51]);
+  for (const [start, end, count] of [[0, 2, 83], [2, 4, 96]]) {
+    const entries = exams.slice(start, end).flatMap(exam => exam.sections.flatMap(section => section.entries));
+    const numbers = entries.map(entry => entry.number).filter(number => !number.startsWith("C")).map(Number);
+    assert.deepEqual(numbers.sort((left, right) => left - right), Array.from({ length: count }, (_, i) => i + 1));
+  }
+  assert.deepEqual(exams[1].sections.at(-1).entries.map(entry => entry.number), ["C1", "C2", "C3"]);
+});
+
+test("both Cairo windows match the timetable for each exam", () => {
+  assert.deepEqual(exams.map(exam => exam.sessions.flat().map(value => value.slice(0, 16))), [
+    ["2026-12-30T09:00", "2026-12-30T10:25", "2026-12-30T10:40", "2026-12-30T12:05"],
+    ["2027-01-04T09:00", "2027-01-04T10:00", "2027-01-04T10:15", "2027-01-04T11:15"],
+    ["2027-01-09T13:00", "2027-01-09T14:05", "2027-01-09T14:20", "2027-01-09T15:25"],
+    ["2027-01-16T09:00", "2027-01-16T11:05", "2027-01-16T11:20", "2027-01-16T13:25"]
+  ]);
+  for (const [index, exam] of exams.entries()) {
+    for (const [start, end] of exam.sessions) {
+      assert.ok([start, end].every(time => time.endsWith("+02:00")));
+      assert.equal((Date.parse(end) - Date.parse(start)) / 60000, [85, 60, 65, 125][index]);
+    }
+  }
+});
+
+test("ASU.codes preset sections, grade thresholds and final gates match", () => {
+  assert.deepEqual(uro.sections.map(section => section.max), [25, 25, 50, 10, 10, 30, 50]);
+  assert.deepEqual(git.sections.map(section => section.max), [34, 34, 58, 20, 10, 36, 68]);
+  assert.deepEqual(uro.boundaries, { A: 170, B: 150, C: 130, D: 120 });
+  assert.deepEqual(git.boundaries, { A: 221, B: 195, C: 169, D: 156 });
+  assert.equal(evaluateMarks(uro, {}).total, 20000);
+  assert.equal(evaluateMarks(git, {}).total, 26000);
+  assert.equal(evaluateMarks(uro, {}).needsFinal, 3200);
+  assert.equal(evaluateMarks(git, {}).needsFinal, 4160);
+});
+
+test("exact final thresholds pass and one cent below fails even at passing overall totals", () => {
+  for (const preset of [uro, git]) {
+    const [paper1, paper2] = preset.finalPass.sectionIds;
+    const maxPaper1 = preset.sections.find(section => section.id === paper1).max;
+    const scores = Object.fromEntries(preset.sections.map(section => [section.id, String(section.max)]));
+    scores[paper2] = (preset.finalPass.minimum - maxPaper1 - .01).toFixed(2);
+    const below = evaluateMarks(preset, scores);
+    assert.equal(below.gate, "failed");
+    assert.equal(below.potential, "Fail");
+    assert.ok(below.entered >= preset.boundaries.D * 100);
+    scores[paper2] = (preset.finalPass.minimum - maxPaper1).toFixed(2);
+    assert.equal(evaluateMarks(preset, scores).gate, "passed");
+  }
+  assert.equal(evaluateMarks(uro, { "mug-final-1": "30", "mug-final-2": "2" }).guaranteed, "Fail");
+});
+
+test("targets require enough marks overall and enough marks still available in the finals", () => {
+  const completed = Object.fromEntries(uro.sections.slice(0, 5).map(section => [section.id, String(section.max)]));
+  const result = evaluateMarks(uro, completed);
+  assert.equal(result.targets.find(target => target.grade === "A").needed, 5000);
+  assert.equal(result.targets.find(target => target.grade === "D").needed, 3200);
+  assert.equal(result.guaranteed, "Fail");
+  assert.equal(result.potential, "A");
+  const impossible = evaluateMarks(git, { "git-final-2": "0" });
+  assert.equal(impossible.gate, "failed");
+  assert.ok(impossible.targets.every(target => target.status === "out-of-reach"));
+});
+
+test("valid decimal scores use exact arithmetic and invalid input is identified", () => {
+  for (const [raw, value] of [["0", 0], ["5.60", 560], ["5,6", 560], [".5", 50], ["36", 3600]]) {
+    assert.equal(scoreInCents(raw, 36), value);
+  }
+  for (const raw of ["", " ", "36.01", "-1", "NaN", "Infinity", "2.005", "3e1", "invalid"]) {
+    assert.equal(scoreInCents(raw, 36), null);
+  }
+  assert.deepEqual(evaluateMarks(git, { "git-final-1": "37" }).invalid, ["git-final-1"]);
+});
+
+test("the share metadata points at a real image with the declared size", () => {
+  const page = read("index.html");
+  const png = readFileSync(resolve(__dirname, "../assets/share-preview.png"));
+  assert.match(page, /property="og:image" content="https:\/\/ohossa\.github\.io\/study-tracker\/assets\/share-preview\.png"/);
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
+  assert.doesNotMatch(page, /\bEMP\b/);
+});

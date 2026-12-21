@@ -1,0 +1,535 @@
+"use strict";
+
+const byId = id => document.getElementById(id);
+const STORAGE_KEY = "emp-study-tracker-2026-27-v1";
+// Preserve the existing key and accept older version 1 backups.
+const emptyProgress = () => ({ version: 1, completed: {}, boxes: {}, session: 1, marks: {} });
+const examsById = new Map(EXAMS.map(exam => [exam.id, exam]));
+const entriesByExam = new Map(EXAMS.map(exam => [exam.id, exam.sections.flatMap(section => section.entries)]));
+const entryKeys = new Set(EXAMS.flatMap(exam => entriesByExam.get(exam.id).map(entry => keyFor(exam, entry))));
+const dateFormat = new Intl.DateTimeFormat("en-GB", { weekday: "short", month: "short", day: "numeric", timeZone: "Africa/Cairo" });
+const timeFormat = new Intl.DateTimeFormat("en-GB", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Africa/Cairo" });
+
+let selected = examsById.get(location.hash.slice(1)) ?? EXAMS[0];
+let progress = emptyProgress();
+let storageAvailable = true;
+let offlineReady = false;
+let editingBox = null;
+let pendingRestore = null;
+
+function element(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function keyFor(exam, entry, extraId) {
+  return [exam.id, entry.number, extraId].filter(Boolean).join("/");
+}
+
+function isRecord(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function parseProgress(text) {
+  const data = JSON.parse(text);
+  if (data?.version !== 1 || !isRecord(data.completed) || !isRecord(data.boxes)) {
+    throw new Error("Invalid progress file.");
+  }
+  const clean = emptyProgress();
+  const extrasByExam = new Map();
+  for (const [examId, boxes] of Object.entries(data.boxes)) {
+    if (!examsById.has(examId) || !Array.isArray(boxes)) throw new Error("Invalid checkbox list.");
+    const ids = new Set();
+    const labels = new Set();
+    clean.boxes[examId] = boxes.map(box => {
+      if (!isRecord(box) || typeof box.id !== "string" || !/^[a-zA-Z0-9-]{1,64}$/.test(box.id) ||
+          ids.has(box.id) || typeof box.label !== "string" || !box.label.trim() || box.label.length > 32 ||
+          labels.has(box.label.trim().toLowerCase())) {
+        throw new Error("Invalid custom checkbox.");
+      }
+      ids.add(box.id);
+      labels.add(box.label.trim().toLowerCase());
+      return { id: box.id, label: box.label.trim() };
+    });
+    extrasByExam.set(examId, ids);
+  }
+  for (const [key, checked] of Object.entries(data.completed)) {
+    const [examId, number, extraId, ...rest] = key.split("/");
+    if (checked !== true || rest.length || !entryKeys.has(keyFor({ id: examId }, { number })) ||
+        (extraId !== undefined && !extrasByExam.get(examId)?.has(extraId))) {
+      throw new Error("Invalid completed item.");
+    }
+    clean.completed[key] = true;
+  }
+  if (data.session !== undefined) {
+    if (![1, 2].includes(data.session)) throw new Error("Invalid exam session.");
+    clean.session = data.session;
+  }
+  if (data.marks !== undefined) {
+    if (!isRecord(data.marks)) throw new Error("Invalid saved marks.");
+    for (const [id, scores] of Object.entries(data.marks)) {
+      const preset = MARKS_PRESETS.find(item => item.id === id);
+      if (!preset || !isRecord(scores)) throw new Error("Invalid marks preset.");
+      clean.marks[id] = {};
+      for (const [sectionId, score] of Object.entries(scores)) {
+        const section = preset.sections.find(item => item.id === sectionId);
+        if (!section || scoreInCents(score, section.max) === null) throw new Error("Invalid saved mark.");
+        clean.marks[id][sectionId] = score;
+      }
+    }
+  }
+  return clean;
+}
+
+function readSavedProgress() {
+  try {
+    const value = localStorage.getItem(STORAGE_KEY);
+    progress = value === null ? emptyProgress() : parseProgress(value);
+    storageAvailable = true;
+  } catch {
+    storageAvailable = false;
+  }
+}
+
+function showSaveStatus() {
+  const message = byId("save-status");
+  const warning = byId("storage-warning");
+  warning.hidden = storageAvailable;
+  warning.textContent = storageAvailable ? "" : "Browser storage is unavailable. Download a progress backup before closing.";
+  message.textContent = offlineReady ? "Offline ready" : "";
+  if (storageAvailable) {
+    message.textContent = offlineReady ? "Progress saved in this browser · Offline ready" : "Progress saved in this browser";
+  }
+}
+
+function saveProgress(update) {
+  // Pull the latest saved state before editing so alternating tabs retain each other's changes.
+  if (storageAvailable) readSavedProgress();
+  update(progress);
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+    storageAvailable = true;
+  } catch {
+    storageAvailable = false;
+  }
+  showSaveStatus();
+}
+
+function sessionDates(exam) {
+  return exam.sessions[progress.session - 1].map(value => new Date(value));
+}
+
+function updateSessionTimes() {
+  byId("session-toggle").textContent = `Session ${progress.session}`;
+  for (const option of byId("session-options").querySelectorAll("button")) {
+    option.setAttribute("aria-pressed", String(Number(option.dataset.session) === progress.session));
+  }
+  for (const exam of EXAMS) {
+    const card = document.querySelector(`[data-exam="${exam.id}"]`);
+    const [start, end] = sessionDates(exam);
+    const [date, from, to] = card.querySelectorAll("time");
+    date.dateTime = exam.sessions[0][0].slice(0, 10);
+    date.textContent = dateFormat.format(start);
+    from.dateTime = exam.sessions[progress.session - 1][0];
+    from.textContent = timeFormat.format(start).toUpperCase();
+    to.dateTime = exam.sessions[progress.session - 1][1];
+    to.textContent = timeFormat.format(end).toUpperCase();
+  }
+}
+
+function isChecked(key) {
+  return progress.completed[key] === true;
+}
+
+function countCompleted(exam, entries = entriesByExam.get(exam.id)) {
+  return entries.filter(entry => isChecked(keyFor(exam, entry))).length;
+}
+
+function buildOverview() {
+  for (const exam of EXAMS) {
+    const count = entriesByExam.get(exam.id).length;
+    const card = element("button", "exam-card");
+    card.type = "button";
+    card.dataset.exam = exam.id;
+    card.style.setProperty("--swatch", exam.color);
+    const bar = element("progress", "card-bar");
+    bar.max = count;
+    bar.setAttribute("aria-label", `${exam.name} progress`);
+    const schedule = element("span", "card-schedule");
+    const range = element("span", "card-range");
+    range.append(element("time"), document.createTextNode("–"), element("time"));
+    schedule.append(element("time", "card-date"), range);
+    card.append(
+      element("span", "card-title", exam.name),
+      element("span", "card-scope", `Book ${exam.book} · ${exam.scope}`),
+      schedule,
+      bar,
+      element("span", "card-count")
+    );
+    card.addEventListener("click", () => {
+      if (selected.id !== exam.id) {
+        history.pushState(null, "", `#${exam.id}`);
+        selectExam(exam);
+      }
+      byId("checklist").focus({ preventScroll: true });
+      byId("checklist").scrollIntoView({ block: "start" });
+    });
+    byId("exams").append(card);
+    const matrix = element("div", "matrix-unit");
+    matrix.style.setProperty("--swatch", exam.color);
+    for (const entry of entriesByExam.get(exam.id)) {
+      const cell = element("span");
+      cell.dataset.lecture = keyFor(exam, entry);
+      matrix.append(cell);
+    }
+    byId("matrix").append(matrix);
+  }
+}
+
+function updateOverview() {
+  let done = 0;
+  let total = 0;
+  for (const exam of EXAMS) {
+    const count = countCompleted(exam);
+    const size = entriesByExam.get(exam.id).length;
+    const card = document.querySelector(`[data-exam="${exam.id}"]`);
+    card.setAttribute("aria-current", String(exam.id === selected.id));
+    card.querySelector("progress").value = count;
+    card.querySelector(".card-count").textContent = `${count} / ${size} done`;
+    done += count;
+    total += size;
+  }
+  updateSessionTimes();
+  byId("overall-count").replaceChildren(document.createTextNode(String(done)), element("span", "", ` / ${total}`));
+  byId("overall-percent").textContent = `${Math.round(done * 100 / total)}%`;
+  for (const cell of byId("matrix").querySelectorAll("[data-lecture]")) {
+    cell.classList.toggle("marked", isChecked(cell.dataset.lecture));
+  }
+  const size = entriesByExam.get(selected.id).length;
+  byId("selected-meta").textContent = `${countCompleted(selected)} of ${size} items complete`;
+  for (const count of document.querySelectorAll(".group-count")) {
+    const section = selected.sections[Number(count.dataset.section)];
+    if (section) count.textContent = `${countCompleted(selected, section.entries)} / ${section.entries.length} done`;
+  }
+}
+
+function selectExam(exam) {
+  selected = exam;
+  byId("selected-book").textContent = `Book ${exam.book} · ${exam.scope}`;
+  byId("selected-title").textContent = exam.name;
+  byId("search").value = "";
+  byId("status").value = "";
+  const subjects = [...new Set(entriesByExam.get(exam.id).map(entry => entry.subject))].sort();
+  if (subjects.includes("Anatomy")) subjects[subjects.indexOf("Anatomy")] = "Anatomy & Embryology";
+  byId("subject").replaceChildren(new Option("All subjects", ""), ...subjects.map(subject => new Option(subject)));
+  renderLectures();
+  updateOverview();
+}
+
+function createCheckbox(key) {
+  const input = element("input");
+  input.type = "checkbox";
+  input.checked = isChecked(key);
+  input.dataset.check = key;
+  return input;
+}
+
+function lectureRow(entry, boxes) {
+  const row = element("div", "lecture-row");
+  const label = element("label", "lecture-label");
+  const title = element("span", "lecture-title", entry.title);
+  label.append(createCheckbox(keyFor(selected, entry)), element("span", "lecture-number", entry.number), title);
+  row.append(label);
+  if (boxes.length) {
+    const options = element("div", "extra-options");
+    for (const box of boxes) {
+      const option = element("label");
+      const input = createCheckbox(keyFor(selected, entry, box.id));
+      input.setAttribute("aria-label", `${box.label} for ${entry.number} ${entry.title}`);
+      option.append(input, element("span", "", box.label));
+      options.append(option);
+    }
+    row.append(options);
+  }
+  return row;
+}
+
+function renderLectures() {
+  const query = byId("search").value.trim().toLowerCase().replace(/^#/, "");
+  const numberQuery = /^c?\d+$/.test(query) ? query.replace(/^(c?)0+(?=\d)/, "$1") : "";
+  const subject = byId("subject").value.replace("Anatomy & Embryology", "Anatomy");
+  const status = byId("status").value;
+  const boxes = progress.boxes[selected.id] ?? [];
+  const groups = document.createDocumentFragment();
+  let visibleCount = 0;
+
+  for (const [index, section] of selected.sections.entries()) {
+    const entries = section.entries.filter(entry => {
+      const checked = isChecked(keyFor(selected, entry));
+      const matchesSearch = numberQuery
+        ? entry.number.toLowerCase() === numberQuery
+        : `${entry.number} ${entry.title} ${entry.subject}`.toLowerCase().includes(query);
+      return matchesSearch && (!subject || entry.subject === subject) && (!status || checked === (status === "done"));
+    });
+    if (!entries.length) continue;
+    visibleCount += entries.length;
+    const group = element("section", "subject-group");
+    const heading = element("h3", "group-heading", section.name);
+    const summary = element("span", "group-count", `${countCompleted(selected, section.entries)} / ${section.entries.length} done`);
+    summary.dataset.section = index;
+    heading.append(summary);
+    group.append(heading, ...entries.map(entry => lectureRow(entry, boxes)));
+    groups.append(group);
+  }
+  if (!visibleCount) {
+    const empty = element("div", "notice");
+    const clear = element("button", "secondary", "Clear filters");
+    clear.type = "button";
+    clear.addEventListener("click", () => {
+      selectExam(selected);
+      byId("search").focus();
+    });
+    empty.append(element("p", "", "No checklist items match these filters."), clear);
+    groups.append(empty);
+  }
+  byId("lecture-list").replaceChildren(groups);
+  byId("results-status").textContent = `${visibleCount} checklist items shown.`;
+}
+
+byId("lecture-list").addEventListener("change", event => {
+  const input = event.target;
+  const key = input.dataset.check;
+  if (!key) return;
+  const [examId, , extraId] = key.split("/");
+  saveProgress(state => {
+    if (extraId && !state.boxes[examId]?.some(box => box.id === extraId)) return;
+    if (input.checked) state.completed[key] = true;
+    else delete state.completed[key];
+  });
+  updateOverview();
+  if (byId("status").value && !extraId) {
+    const mainInputs = [...byId("lecture-list").querySelectorAll(".lecture-label input")];
+    const index = mainInputs.indexOf(input);
+    renderLectures();
+    const remaining = byId("lecture-list").querySelectorAll(".lecture-label input");
+    (remaining[index] ?? remaining[index - 1] ?? byId("status")).focus();
+  }
+});
+
+byId("search").addEventListener("input", renderLectures);
+byId("subject").addEventListener("change", renderLectures);
+byId("status").addEventListener("change", renderLectures);
+window.addEventListener("popstate", () => selectExam(examsById.get(location.hash.slice(1)) ?? EXAMS[0]));
+window.addEventListener("storage", event => {
+  if (event.key !== STORAGE_KEY && event.key !== null) return;
+  readSavedProgress();
+  const focusedKey = document.activeElement?.dataset.check;
+  renderLectures();
+  updateOverview();
+  showSaveStatus();
+  if (focusedKey) {
+    byId("lecture-list").querySelector(`[data-check="${focusedKey}"]`)?.focus();
+  }
+  if (byId("extras-dialog").open) renderExtraSettings();
+});
+
+function resetExtraForm() {
+  editingBox = null;
+  byId("extra-form").reset();
+  byId("extra-label").setCustomValidity("");
+  byId("extra-form").querySelector("label").textContent = "New checkbox label";
+  byId("extra-form").querySelector("button").textContent = "Add box";
+}
+
+function renderExtraSettings() {
+  const list = byId("extra-boxes");
+  list.replaceChildren();
+  for (const box of progress.boxes[selected.id] ?? []) {
+    const setting = element("div", "extra-setting");
+    const rename = element("button", "secondary", "Rename");
+    const remove = element("button", "secondary", "Remove");
+    rename.type = remove.type = "button";
+    rename.setAttribute("aria-label", `Rename ${box.label}`);
+    remove.setAttribute("aria-label", `Remove ${box.label}`);
+    rename.addEventListener("click", () => {
+      editingBox = box.id;
+      byId("extra-label").setCustomValidity("");
+      byId("extra-label").value = box.label;
+      byId("extra-form").querySelector("label").textContent = `Rename ${box.label}`;
+      byId("extra-form").querySelector("button").textContent = "Save label";
+      byId("extra-label").select();
+    });
+    remove.addEventListener("click", () => {
+      if (!window.confirm(`Remove “${box.label}” and its checkmarks from ${selected.name}?`)) return;
+      saveProgress(state => {
+        state.boxes[selected.id] = (state.boxes[selected.id] ?? []).filter(item => item.id !== box.id);
+        for (const entry of entriesByExam.get(selected.id)) {
+          delete state.completed[keyFor(selected, entry, box.id)];
+        }
+      });
+      resetExtraForm();
+      renderExtraSettings();
+      renderLectures();
+      byId("extra-label").focus();
+    });
+    setting.append(element("strong", "", box.label), rename, remove);
+    list.append(setting);
+  }
+}
+
+byId("extras-open").addEventListener("click", () => {
+  resetExtraForm();
+  byId("extras-exam").textContent = selected.name;
+  renderExtraSettings();
+  byId("extras-dialog").showModal();
+  byId("extra-label").focus();
+});
+
+byId("extra-label").addEventListener("input", event => event.target.setCustomValidity(""));
+byId("extra-form").addEventListener("submit", event => {
+  event.preventDefault();
+  const input = byId("extra-label");
+  const label = input.value.trim();
+  if (storageAvailable) readSavedProgress();
+  const boxes = progress.boxes[selected.id] ?? [];
+  const duplicate = boxes.some(box => box.id !== editingBox && box.label.toLowerCase() === label.toLowerCase());
+  if (!label || duplicate) {
+    input.setCustomValidity(duplicate ? "This checkbox label is already in use." : "Enter a checkbox label.");
+    input.reportValidity();
+    return;
+  }
+  saveProgress(state => {
+    const current = state.boxes[selected.id] ?? [];
+    state.boxes[selected.id] = editingBox
+      ? current.map(box => box.id === editingBox ? { ...box, label } : box)
+      : [...current, { id: globalThis.crypto?.randomUUID?.() ?? `box-${Date.now()}-${Math.random().toString(36).slice(2)}`, label }];
+  });
+  resetExtraForm();
+  renderExtraSettings();
+  renderLectures();
+  byId("extra-label").focus();
+});
+
+function backupMessage(message, error = false) {
+  const status = byId("backup-status");
+  status.hidden = !message;
+  status.textContent = message;
+  status.dataset.error = String(error);
+}
+
+byId("backup-open").addEventListener("click", () => {
+  pendingRestore = null;
+  byId("restore-review").hidden = true;
+  backupMessage("");
+  byId("backup-dialog").showModal();
+});
+
+byId("export-progress").addEventListener("click", () => {
+  if (storageAvailable) readSavedProgress();
+  const blob = new Blob([JSON.stringify(progress, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const link = element("a");
+  link.href = url;
+  link.download = `study-tracker-progress-${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+  backupMessage("Backup download requested. Keep the file to restore your checkmarks.");
+});
+
+byId("import-progress").addEventListener("click", () => byId("backup-file").click());
+byId("backup-file").addEventListener("change", async event => {
+  const file = event.target.files[0];
+  event.target.value = "";
+  if (!file) return;
+  pendingRestore = null;
+  byId("restore-review").hidden = true;
+  backupMessage("");
+  try {
+    const restored = parseProgress(await file.text());
+    pendingRestore = restored;
+    const checkmarks = Object.keys(restored.completed).length;
+    byId("restore-summary").textContent = `This backup contains ${checkmarks} checkmarks. Restoring it replaces this browser’s checklist progress, custom boxes, session choice and marks.`;
+    byId("restore-review").hidden = false;
+  } catch {
+    backupMessage("This file is not a valid Study Tracker backup. Choose a JSON backup downloaded from this site.", true);
+  }
+});
+
+byId("confirm-restore").addEventListener("click", () => {
+  if (!pendingRestore) return;
+  saveProgress(() => { progress = pendingRestore; });
+  pendingRestore = null;
+  byId("restore-review").hidden = true;
+  renderLectures();
+  updateOverview();
+  backupMessage(storageAvailable ? "Backup restored." : "Backup loaded for this visit. Browser storage is unavailable.", !storageAvailable);
+  byId("import-progress").focus();
+});
+
+const sessionToggle = byId("session-toggle");
+const sessionPicker = byId("session-picker");
+const sessionOptions = byId("session-options");
+let sessionMenuPinned = false;
+
+function showSessionMenu(open) {
+  sessionOptions.hidden = !open;
+  sessionToggle.setAttribute("aria-expanded", String(open));
+  if (!open) sessionMenuPinned = false;
+}
+
+sessionPicker.addEventListener("pointerenter", event => {
+  if (event.pointerType === "mouse") showSessionMenu(true);
+});
+sessionPicker.addEventListener("pointerleave", () => {
+  if (!sessionMenuPinned && !sessionOptions.contains(document.activeElement)) showSessionMenu(false);
+});
+sessionToggle.addEventListener("click", () => {
+  if (sessionMenuPinned) {
+    showSessionMenu(false);
+  } else {
+    sessionMenuPinned = true;
+    showSessionMenu(true);
+  }
+});
+sessionOptions.addEventListener("click", event => {
+  const option = event.target.closest("button[data-session]");
+  if (!option) return;
+  saveProgress(state => { state.session = Number(option.dataset.session); });
+  updateSessionTimes();
+  showSessionMenu(false);
+  sessionToggle.focus();
+});
+document.addEventListener("pointerdown", event => {
+  if (!sessionPicker.contains(event.target)) showSessionMenu(false);
+});
+sessionPicker.addEventListener("focusout", event => {
+  if (!sessionPicker.contains(event.relatedTarget)) showSessionMenu(false);
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && !sessionOptions.hidden) {
+    const hadFocus = sessionPicker.contains(document.activeElement);
+    showSessionMenu(false);
+    if (hadFocus) sessionToggle.focus();
+  }
+});
+
+readSavedProgress();
+buildOverview();
+selectExam(selected);
+showSaveStatus();
+
+if ("serviceWorker" in navigator && ["http:", "https:"].includes(location.protocol)) {
+  navigator.serviceWorker.register("./sw.js")
+    .then(() => navigator.serviceWorker.ready)
+    .then(() => {
+      offlineReady = true;
+      showSaveStatus();
+    })
+    .catch(() => {
+      // The live checklist and browser storage still work if this browser blocks offline caching.
+    });
+}

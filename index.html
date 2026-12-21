@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#21153d">
+  <meta name="description" content="The Year 3 lecture checklist for the four Urogenital and GIT exams.">
+  <title>Year 3 Study Tracker</title>
+  <link rel="canonical" href="https://ohossa.github.io/study-tracker/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://ohossa.github.io/study-tracker/">
+  <meta property="og:title" content="Year 3 Study Tracker">
+  <meta property="og:description" content="Urogenital and GIT lecture checklists, both exam sessions, and a marks calculator.">
+  <meta property="og:image" content="https://ohossa.github.io/study-tracker/assets/share-preview.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Year 3 Study Tracker · Urogenital &amp; GIT">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="./icon.svg">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./checklist.js"></script>
+  <script defer src="./marks-presets.js"></script>
+  <script defer src="./marks-rules.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#checklist">Skip to checklist</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="./">
+        <span class="brand-icon" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+        <span>Study Tracker</span>
+      </a>
+      <div class="top-actions">
+        <button class="backup-button" id="marks-open" type="button">Marks calculator</button>
+        <button class="backup-button" id="backup-open" type="button" aria-label="Progress backup">Backup</button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <p class="notice" id="storage-warning" role="alert" hidden></p>
+    <section class="hero" aria-labelledby="page-title">
+      <div class="hero-copy">
+        <span class="semester">Year 3 <span aria-hidden="true">/</span> 2026–27</span>
+        <h1 id="page-title">The exam<br>checklist.</h1>
+        <p>Urogenital &amp; Gastrointestinal Tract</p>
+      </div>
+      <div class="progress-board">
+        <div class="board-heading">
+          <div><span class="board-label">Overall progress</span><strong id="overall-count">0<span> / 182</span></strong></div>
+          <span class="board-percent" id="overall-percent">0%</span>
+        </div>
+        <div class="matrix" id="matrix" aria-hidden="true"></div>
+        <p class="board-caption">One square per lecture or clinical session</p>
+      </div>
+    </section>
+
+    <section class="exam-section" aria-labelledby="exam-heading">
+      <div class="section-label">
+        <h2 id="exam-heading">Your exams</h2>
+        <div class="exam-actions">
+          <span>Cairo time</span>
+          <div class="session-picker" id="session-picker">
+            <button class="secondary session-button" id="session-toggle" type="button" aria-expanded="false" aria-controls="session-options">Session 1</button>
+            <div class="session-options" id="session-options" role="group" aria-label="Exam session" hidden>
+              <button type="button" data-session="1" aria-pressed="true">Session 1</button>
+              <button type="button" data-session="2" aria-pressed="false">Session 2</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <nav class="exam-grid" id="exams" aria-label="Select an exam"></nav>
+    </section>
+
+    <section class="checklist" id="checklist" aria-labelledby="selected-title" tabindex="-1">
+      <header class="list-heading">
+        <div>
+          <p class="book-label" id="selected-book"></p>
+          <h2 id="selected-title"></h2>
+          <p class="list-meta" id="selected-meta"></p>
+        </div>
+        <button class="primary" id="extras-open" type="button"><span aria-hidden="true">+</span> Customize boxes</button>
+      </header>
+      <div class="toolbar">
+        <label class="search">
+          <span class="search-icon" aria-hidden="true"></span>
+          <span class="sr-only">Search by lecture title or number</span>
+          <input id="search" type="search" placeholder="Search title or lecture number">
+        </label>
+        <label class="filter">
+          <span class="sr-only">Filter by subject</span>
+          <select id="subject"><option value="">All subjects</option></select>
+        </label>
+        <label class="filter">
+          <span class="sr-only">Filter by progress</span>
+          <select id="status">
+            <option value="">All statuses</option>
+            <option value="todo">To do</option>
+            <option value="done">Completed</option>
+          </select>
+        </label>
+      </div>
+      <p class="sr-only" id="results-status" aria-live="polite"></p>
+      <div id="lecture-list"></div>
+    </section>
+    <footer>
+      <a class="print-link" href="./year-3-checklist.pdf" download>Download printable checklist (PDF)</a>
+      <span id="save-status" role="status">Progress is saved in this browser.</span>
+    </footer>
+    <noscript><p class="notice">Enable JavaScript to use the checklist.</p></noscript>
+  </main>
+
+  <dialog id="extras-dialog" aria-labelledby="extras-title">
+    <header class="dialog-heading">
+      <h2 id="extras-title">Customize boxes</h2>
+      <form method="dialog"><button class="close" aria-label="Close customization">×</button></form>
+    </header>
+    <p>Add a study step, such as Anki or MCQs, to every item in <strong id="extras-exam"></strong>. Each extra box is checked independently.</p>
+    <div id="extra-boxes"></div>
+    <form id="extra-form" class="add-form">
+      <label for="extra-label">New checkbox label</label>
+      <div><input id="extra-label" maxlength="32" required placeholder="e.g. Anki"><button class="primary">Add box</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="backup-dialog" aria-labelledby="backup-title">
+    <header class="dialog-heading">
+      <h2 id="backup-title">Progress backup</h2>
+      <form method="dialog"><button class="close" aria-label="Close progress backup">×</button></form>
+    </header>
+    <p>Checkmarks, custom boxes, marks and session choice stay in this browser. Download a copy before clearing browser data or switching devices.</p>
+    <div class="backup-actions">
+      <button class="primary" id="export-progress" type="button">Download backup</button>
+      <button class="secondary" id="import-progress" type="button">Restore from backup</button>
+      <input id="backup-file" type="file" accept=".json,application/json" hidden>
+    </div>
+    <div id="restore-review" hidden>
+      <p id="restore-summary"></p>
+      <button class="primary" id="confirm-restore" type="button">Replace current progress</button>
+    </div>
+    <p id="backup-status" role="status" hidden></p>
+  </dialog>
+  <dialog id="marks-dialog" aria-labelledby="marks-title">
+    <header class="dialog-heading">
+      <h2 id="marks-title">Marks calculator</h2>
+      <form method="dialog"><button class="close" aria-label="Close marks calculator">×</button></form>
+    </header>
+    <label class="module-select" for="marks-module">Module
+      <select id="marks-module"></select>
+    </label>
+    <div class="marks-layout">
+      <div class="marks-fields" id="marks-fields"></div>
+      <div class="marks-summary">
+        <h3>Module progress</h3>
+        <p id="marks-summary-total"></p>
+        <p id="marks-pass-rule"></p>
+        <p class="marks-gate" id="marks-gate" role="status"></p>
+        <div id="marks-prediction"></div>
+        <table class="marks-targets">
+          <caption>Grade targets</caption>
+          <thead><tr><th scope="col">Grade</th><th scope="col">Threshold</th><th scope="col">Status</th></tr></thead>
+          <tbody id="marks-targets"></tbody>
+        </table>
+      </div>
+    </div>
+  </dialog>
+  <script defer src="./marks-ui.js"></script>
+</body>
+</html>
