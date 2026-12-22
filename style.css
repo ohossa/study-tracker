@@ -209,20 +209,28 @@ h1 { font: 400 clamp(4rem, 7.25vw, 7.4rem)/.81 var(--display); letter-spacing: -
 .lecture-label { display: grid; grid-template-columns: 22px 37px minmax(0, 1fr); align-items: center; gap: 10px; min-height: 48px; padding: 9px 16px; cursor: pointer; }
 .lecture-label:hover { background: var(--row-hover); }
 .lecture-label:has(input:checked) { background: var(--row-checked); }
-.assessment-unlisted .lecture-label {
-  box-shadow: inset 2px 0 color-mix(in srgb, var(--alert) 48%, transparent);
-  background: color-mix(in srgb, var(--alert-bg) 44%, var(--paper));
-}
-.assessment-unlisted .lecture-label:is(:hover, :has(input:checked)) {
-  background: color-mix(in srgb, var(--alert-bg) 54%, var(--row-checked));
-}
 .assessment-tag {
-  display: inline-block; margin-inline-start: 6px; color: var(--muted);
-  font-size: .72rem; font-weight: 650;
+  display: inline-block; margin-inline-start: 6px; padding: 2px 6px; border-radius: 5px;
+  background: var(--group); color: var(--muted); font-size: .72rem; font-weight: 650;
 }
-.assessment-unlisted .assessment-tag { color: var(--alert); }
-.assessment-note { color: var(--muted); font-size: .81rem; margin: 0 0 10px; }
+.assessment-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; margin: 0 0 8px; }
+.assessment-toggle { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: .81rem; font-weight: 650; cursor: pointer; }
+.assessment-note { color: var(--muted); font-size: .81rem; margin: 0; }
+.hide-assessment-labels :is(.assessment-tag, .assessment-note) { display: none; }
 input[type="checkbox"] { width: 19px; height: 19px; margin: 0; accent-color: var(--violet); cursor: pointer; }
+.assessment-toggle input {
+  appearance: none; display: grid; align-items: center; inline-size: 34px; block-size: 20px;
+  padding: 2px; border: 1px solid var(--muted); border-radius: 100px; background: var(--paper);
+}
+.assessment-toggle input::before {
+  content: ""; inline-size: 14px; block-size: 14px; border-radius: 100px; background: var(--muted);
+}
+.assessment-toggle input:checked { background: var(--violet-dark); border-color: var(--violet-dark); }
+.assessment-toggle input:checked::before { justify-self: end; background: var(--paper); }
+@media (forced-colors: active) {
+  .assessment-toggle input { appearance: auto; }
+  .assessment-toggle input::before { display: none; }
+}
 .lecture-number { color: var(--violet-dark); font-size: .78rem; font-weight: 750; font-variant-numeric: tabular-nums; }
 .lecture-title { font-size: .94rem; font-weight: 570; overflow-wrap: anywhere; }
 .extra-options { display: flex; flex-wrap: wrap; gap: 6px 10px; padding: 0 14px 8px 47px; background: var(--extra); }

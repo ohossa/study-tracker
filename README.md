@@ -15,9 +15,11 @@ All times are in Cairo. Choose Session 1 or 2 above the exam timeline. The next 
 
 ## Urogenital continuous assessment coverage
 
+The website shows assessment status in optional badges. The Show assessment labels switch remembers the browser’s display preference across both Urogenital papers. The printable checklist uses shading.
+
 Final 1 uses the red entries from the supplied Continuous Assessment 2 image. The source combines some topics that the tracker lists as separate lectures. Lecture 44 combines included testicular endocrine function with excluded male sexual act, so the tracker and PDF identify the excluded topic separately.
 
-The Final 2 rows and printable checklist shade lectures absent from the supplied Continuous Assessment 1 image. Its ECF regulation entry explicitly lists Part 1. The supplied renal pathology slides label Lecture IV “Systemic diseases and renal syndromes,” which matches the assessment’s Systemic diseases entry and the tracker’s second nephrotic-syndrome row. Urinary tract infection appears under Pharmacology and Clinical in the assessment image. The Microbiology lectures remain shaded. The final checklist and existing progress keys are unaffected by these labels.
+The Final 2 badges and printable shading identify lectures absent from the supplied Continuous Assessment 1 image. Its ECF regulation entry explicitly lists Part 1. The supplied renal pathology slides label Lecture IV “Systemic diseases and renal syndromes,” which matches the assessment’s Systemic diseases entry and the tracker’s second nephrotic-syndrome row. Urinary tract infection appears under Pharmacology and Clinical in the assessment image. The Microbiology lectures are flagged. The final checklist and existing progress keys are unaffected by these labels.
 
 ## Textbook page references
 

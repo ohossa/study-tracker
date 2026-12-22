@@ -2,6 +2,7 @@
 
 const byId = id => document.getElementById(id);
 const STORAGE_KEY = "emp-study-tracker-2026-27-v1";
+const ASSESSMENT_LABELS_KEY = "study-tracker-assessment-labels";
 // Preserve the existing key and accept older version 1 backups.
 const emptyProgress = () => ({ version: 1, completed: {}, boxes: {}, session: 1, marks: {} });
 const checklistExams = [...EXAMS, ...ADDITIONAL_EXAMS];
@@ -310,11 +311,7 @@ function selectExam(exam) {
   const readingNote = byId("reading-note");
   const hasPages = entriesByExam.get(exam.id).some(entry => entry.reading || entry.reference?.startsWith("Book p."));
   readingNote.hidden = !hasPages;
-  const assessmentNote = byId("assessment-note");
-  assessmentNote.hidden = !exam.assessmentNumber;
-  assessmentNote.textContent = exam.assessmentNumber
-    ? `Shaded rows were outside the supplied Continuous Assessment ${exam.assessmentNumber} checklist. Every row is on the final checklist.`
-    : "";
+  byId("assessment-controls").hidden = !exam.assessmentNumber;
   readingNote.textContent = hasPages
     ? "Use the printed page number in your study guide. Lectures taught from a shared section can have the same page range."
     : "";
@@ -345,7 +342,6 @@ function lectureRow(entry, boxes) {
   } else if (entry.reference) {
     title.append(element("small", "page-reference", entry.reference));
   }
-  if (entry.assessmentExcluded) row.classList.add("assessment-unlisted");
   if (entry.assessmentExcluded || entry.assessmentDetail) {
     const status = entry.assessmentDetail ?? (selected.assessmentNumber === 1 ? "Not listed" : "Not included");
     title.append(element("small", "assessment-tag", `${status} in Assessment ${selected.assessmentNumber}`));
@@ -434,6 +430,22 @@ byId("lecture-list").addEventListener("change", event => {
     renderLectures();
     const remaining = byId("lecture-list").querySelectorAll(".lecture-label input");
     (remaining[index] ?? remaining[index - 1] ?? byId("status")).focus();
+  }
+});
+
+const assessmentLabels = byId("assessment-labels");
+try {
+  assessmentLabels.checked = localStorage.getItem(ASSESSMENT_LABELS_KEY) !== "off";
+} catch {
+  // The default remains available when browser storage is blocked.
+}
+byId("checklist").classList.toggle("hide-assessment-labels", !assessmentLabels.checked);
+assessmentLabels.addEventListener("change", () => {
+  byId("checklist").classList.toggle("hide-assessment-labels", !assessmentLabels.checked);
+  try {
+    localStorage.setItem(ASSESSMENT_LABELS_KEY, assessmentLabels.checked ? "on" : "off");
+  } catch {
+    // The switch still works for the current visit.
   }
 });
 
