@@ -310,6 +310,11 @@ function selectExam(exam) {
   const readingNote = byId("reading-note");
   const hasPages = entriesByExam.get(exam.id).some(entry => entry.reading || entry.reference?.startsWith("Book p."));
   readingNote.hidden = !hasPages;
+  const assessmentNote = byId("assessment-note");
+  assessmentNote.hidden = !exam.assessmentNumber;
+  assessmentNote.textContent = exam.assessmentNumber
+    ? `Shaded rows were outside the supplied Continuous Assessment ${exam.assessmentNumber} checklist. Every row is on the final checklist.`
+    : "";
   readingNote.textContent = hasPages
     ? "Use the printed page number in your study guide. Lectures taught from a shared section can have the same page range."
     : "";
@@ -339,6 +344,11 @@ function lectureRow(entry, boxes) {
     title.append(references);
   } else if (entry.reference) {
     title.append(element("small", "page-reference", entry.reference));
+  }
+  if (entry.assessmentExcluded) row.classList.add("assessment-unlisted");
+  if (entry.assessmentExcluded || entry.assessmentDetail) {
+    const status = entry.assessmentDetail ?? (selected.assessmentNumber === 1 ? "Not listed" : "Not included");
+    title.append(element("small", "assessment-tag", `${status} in Assessment ${selected.assessmentNumber}`));
   }
   label.append(createCheckbox(keyFor(selected, entry)), element("span", "lecture-number", entry.number), title);
   row.append(label);

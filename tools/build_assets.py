@@ -141,6 +141,11 @@ def draw_pdf(exams, fonts, filename, *, include_timetable):
                 for entry in section["entries"]:
                     lines = simpleSplit(entry["title"], "Regular", font_size, text_width)
                     row_height = max(15.5, len(lines) * line_height + 4.5)
+                    if entry.get("assessmentExcluded"):
+                        color(page, "#fdf1f3")
+                        page.rect(x, top - row_height + 1.5, column, row_height, fill=1, stroke=0)
+                        color(page, "#b87b88")
+                        page.rect(x, top - row_height + 1.5, 1.6, row_height, fill=1, stroke=0)
                     page.setStrokeColor(HexColor("#574969"))
                     page.setLineWidth(.75)
                     page.roundRect(x + 3, top - 13, 10, 10, 1.6, fill=0, stroke=1)
@@ -153,6 +158,13 @@ def draw_pdf(exams, fonts, filename, *, include_timetable):
                     page.line(x + 1, top + 1.5, x + column - 1, top + 1.5)
                 top -= 3
             assert top > 62, f"Content exceeds printable page for {exam['name']}."
+        if exam.get("assessmentNumber"):
+            details = [f'Lecture {entry["number"]}: {entry["assessmentDetail"]}.'
+                       for section in sections for entry in section["entries"]
+                       if entry.get("assessmentDetail")]
+            legend = "  ".join([f'Shaded rows were outside Assessment {exam["assessmentNumber"]}.',
+                                *details, "All rows are on the final checklist."])
+            label(page, legend, margin, 55, 8.1, "Regular", MUTED)
         if exam["id"].startswith("git") and "scopeNote" in exam:
             label(page, exam["scopeNote"], margin, 55, 8.1, "Regular", MUTED)
         page.setStrokeColor(HexColor(LINE))

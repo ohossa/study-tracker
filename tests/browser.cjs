@@ -126,16 +126,26 @@ async function main() {
     assert.equal(await toggle.getAttribute("aria-checked"), "true");
     await page.locator('[data-exam="uro-2"]').click();
     assert.match(await page.locator("#scope-note").innerText(), /Paper 2 covers Study Guide Part 1/);
+    assert.equal(await page.locator(".assessment-unlisted").count(), 14);
+    assert.equal(await page.getByText("Part 1 listed in Assessment 1", { exact: true }).count(), 1);
+    assert.equal(await page.locator("#assessment-note").isVisible(), true);
+    await scan(page);
     assert.equal(await page.locator(".lecture-label input").count(), 44);
     assert.equal(await page.getByRole("heading", { name: /^Clinical/ }).count(), 1);
     assert.equal(await page.getByRole("checkbox", { name: /Acute kidney injury/ }).count(), 1);
     assert.equal(await page.getByRole("checkbox", { name: /Renal radiology/ }).count(), 0);
     await page.locator('[data-exam="git-1"]').click();
+    assert.equal(await page.locator("#assessment-note").isVisible(), false);
     assert.equal(await page.locator(".page-reference").count(), 46);
     assert.equal(await page.locator(".page-reference").filter({ hasText: "Book 1 · pp. 141–145" }).count(), 1);
     assert.equal(await page.locator(".page-reference").filter({ hasText: "Book 2 · pp. 214–216" }).count(), 1);
     assert.equal(await page.locator("#scope-note").isVisible(), true);
     await page.locator('[data-exam="uro-1"]').click();
+    assert.equal(await page.locator(".assessment-unlisted").count(), 19);
+    assert.match(await page.locator("#assessment-note").innerText(), /Continuous Assessment 2/);
+    assert.equal(await page.getByText("Male sexual act excluded in Assessment 2", { exact: true }).count(), 1);
+    assert.equal(await page.locator(".assessment-unlisted [data-check='uro-1/44']").count(), 0);
+    await scan(page);
     await page.setViewportSize({ width: 635, height: 724 });
     assert.ok((await page.locator("#search").boundingBox()).width >= 400);
     await page.locator("#subject").selectOption({ label: "Anatomy & Embryology" });
@@ -160,8 +170,8 @@ async function main() {
     await page.getByRole("button", { name: "Close progress backup" }).click();
     assert.equal(await page.locator(first).isChecked(), true);
     assert.equal(await page.locator('[data-check="uro-1/39/anki"]').isChecked(), true);
-    assert.equal(await page.getByRole("checkbox", { name: "C1 Renal history and examination", exact: true }).isChecked(), true);
-    assert.equal(await page.getByRole("checkbox", { name: "C4 Genital tract infection", exact: true }).count(), 1);
+    assert.equal(await page.getByRole("checkbox", { name: "C1 Renal history and examination Not included in Assessment 2", exact: true }).isChecked(), true);
+    assert.equal(await page.getByRole("checkbox", { name: "C4 Genital tract infection Not included in Assessment 2", exact: true }).count(), 1);
     assert.equal(await page.getByRole("checkbox", { name: /Acute kidney injury/ }).count(), 0);
 
     await page.locator("#session-toggle").hover();

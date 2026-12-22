@@ -135,6 +135,26 @@ test("GIT cross-volume readings and Urogenital study-guide assignments remain vi
   assert.ok(exams.slice(0, 2).every(exam => exam.sections.at(-1).name === "Clinical"));
 });
 
+test("Final 2 highlights the rows absent from the Assessment 1 checklist", () => {
+  const rows = exams[1].sections.flatMap(section => section.entries);
+  assert.deepEqual(rows.filter(row => row.assessmentExcluded).map(row => row.number),
+    ["20", "26", "27", "30", "22", "38", "41", "42", "47", "31", "32", "33", "C5", "C6"]);
+  assert.deepEqual(rows.filter(row => row.assessmentDetail === "Part 1 listed").map(row => row.number), ["19"]);
+  // Lecture 36 corresponds to Systemic Diseases. Clinical UTI is listed separately from microbiology UTI.
+  for (const number of ["36", "34", "C2"]) assert.equal(rows.find(row => row.number === number).assessmentExcluded, undefined);
+  assert.equal(exams[1].assessmentNumber, 1);
+});
+
+test("Final 1 uses the Assessment 2 red entries and identifies mixed lecture 44", () => {
+  const rows = exams[0].sections.flatMap(section => section.entries);
+  assert.equal(exams[0].assessmentNumber, 2);
+  assert.deepEqual(rows.filter(row => row.assessmentExcluded).map(row => row.number),
+    ["63", "64", "57", "58", "71", "72", "74", "79", "80", "83", "76", "81", "82", "75", "77", "78", "C4", "C3", "C1"]);
+  assert.deepEqual(rows.filter(row => row.assessmentDetail).map(row => [row.number, row.assessmentDetail]),
+    [["44", "Male sexual act excluded"]]);
+  assert.equal(rows.find(row => row.number === "44").assessmentExcluded, undefined);
+});
+
 test("numbered lectures have printed page references for their study guides", () => {
   const lecture = (examIndex, number) => exams[examIndex].sections.flatMap(section => section.entries)
     .find(entry => entry.number === number);

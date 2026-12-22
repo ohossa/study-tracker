@@ -209,6 +209,19 @@ h1 { font: 400 clamp(4rem, 7.25vw, 7.4rem)/.81 var(--display); letter-spacing: -
 .lecture-label { display: grid; grid-template-columns: 22px 37px minmax(0, 1fr); align-items: center; gap: 10px; min-height: 48px; padding: 9px 16px; cursor: pointer; }
 .lecture-label:hover { background: var(--row-hover); }
 .lecture-label:has(input:checked) { background: var(--row-checked); }
+.assessment-unlisted .lecture-label {
+  box-shadow: inset 2px 0 color-mix(in srgb, var(--alert) 48%, transparent);
+  background: color-mix(in srgb, var(--alert-bg) 44%, var(--paper));
+}
+.assessment-unlisted .lecture-label:is(:hover, :has(input:checked)) {
+  background: color-mix(in srgb, var(--alert-bg) 54%, var(--row-checked));
+}
+.assessment-tag {
+  display: inline-block; margin-inline-start: 6px; color: var(--muted);
+  font-size: .72rem; font-weight: 650;
+}
+.assessment-unlisted .assessment-tag { color: var(--alert); }
+.assessment-note { color: var(--muted); font-size: .81rem; margin: 0 0 10px; }
 input[type="checkbox"] { width: 19px; height: 19px; margin: 0; accent-color: var(--violet); cursor: pointer; }
 .lecture-number { color: var(--violet-dark); font-size: .78rem; font-weight: 750; font-variant-numeric: tabular-nums; }
 .lecture-title { font-size: .94rem; font-weight: 570; overflow-wrap: anywhere; }

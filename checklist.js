@@ -115,7 +115,8 @@ const EXAMS = [
                 "book": 2,
                 "pages": "116–128"
               }
-            ]
+            ],
+            "assessmentExcluded": true
           },
           {
             "number": "64",
@@ -127,7 +128,8 @@ const EXAMS = [
                 "book": 2,
                 "pages": "116–128"
               }
-            ]
+            ],
+            "assessmentExcluded": true
           }
         ]
       },
@@ -180,7 +182,8 @@ const EXAMS = [
                 "book": 2,
                 "pages": "140–145"
               }
-            ]
+            ],
+            "assessmentExcluded": true
           },
           {
             "number": "58",
@@ -192,7 +195,8 @@ const EXAMS = [
                 "book": 2,
                 "pages": "146–151"
               }
-            ]
+            ],
+            "assessmentExcluded": true
           }
         ]
       },
@@ -221,7 +225,8 @@ const EXAMS = [
                 "book": 2,
                 "pages": "62–74"
               }
-            ]
+            ],
+            "assessmentDetail": "Male sexual act excluded"
           },
           {
             "number": "61",
@@ -269,7 +274,8 @@ const EXAMS = [
                 "book": 2,
                 "pages": "238–243"
               }
-            ]
+            ],
+            "assessmentExcluded": true
           },
           {
             "number": "72",
@@ -281,7 +287,8 @@ const EXAMS = [
                 "book": 2,
                 "pages": "244–249"
               }
-            ]
+            ],
+            "assessmentExcluded": true
           }
         ]
       },
@@ -370,7 +377,8 @@ const EXAMS = [
                 "book": 2,
                 "pages": "203–208"
               }
-            ]
+            ],
+            "assessmentExcluded": true
           },
           {
             "number": "79",
@@ -382,7 +390,8 @@ const EXAMS = [
                 "book": 2,
                 "pages": "208–221"
               }
-            ]
+            ],
+            "assessmentExcluded": true
           },
           {
             "number": "80",
@@ -394,7 +403,8 @@ const EXAMS = [
                 "book": 2,
                 "pages": "225–237"
               }
-            ]
+            ],
+            "assessmentExcluded": true
           },
           {
             "number": "83",
@@ -406,7 +416,8 @@ const EXAMS = [
                 "book": 2,
                 "pages": "225–237"
               }
-            ]
+            ],
+            "assessmentExcluded": true
           }
         ]
       },
@@ -447,7 +458,8 @@ const EXAMS = [
                 "book": 2,
                 "pages": "222–224"
               }
-            ]
+            ],
+            "assessmentExcluded": true
           },
           {
             "number": "81",
@@ -459,7 +471,8 @@ const EXAMS = [
                 "book": 2,
                 "pages": "258"
               }
-            ]
+            ],
+            "assessmentExcluded": true
           },
           {
             "number": "82",
@@ -471,7 +484,8 @@ const EXAMS = [
                 "book": 2,
                 "pages": "259–261"
               }
-            ]
+            ],
+            "assessmentExcluded": true
           }
         ]
       },
@@ -512,7 +526,8 @@ const EXAMS = [
                 "book": 2,
                 "pages": "168–170"
               }
-            ]
+            ],
+            "assessmentExcluded": true
           },
           {
             "number": "77",
@@ -524,7 +539,8 @@ const EXAMS = [
                 "book": 2,
                 "pages": "250–257"
               }
-            ]
+            ],
+            "assessmentExcluded": true
           },
           {
             "number": "78",
@@ -536,7 +552,8 @@ const EXAMS = [
                 "book": 2,
                 "pages": "250–257"
               }
-            ]
+            ],
+            "assessmentExcluded": true
           }
         ]
       },
@@ -546,19 +563,22 @@ const EXAMS = [
           {
             "number": "C4",
             "title": "Genital tract infection",
-            "subject": "Clinical"
+            "subject": "Clinical",
+            "assessmentExcluded": true
           },
           {
             "number": "C3",
             "title": "Renal radiology",
             "subject": "Clinical",
-            "progressPaper": "uro-2"
+            "progressPaper": "uro-2",
+            "assessmentExcluded": true
           },
           {
             "number": "C1",
             "title": "Renal history and examination",
             "subject": "Clinical",
-            "progressPaper": "uro-2"
+            "progressPaper": "uro-2",
+            "assessmentExcluded": true
           }
         ]
       }
@@ -573,7 +593,8 @@ const EXAMS = [
         "2026-12-30T12:05:00+02:00"
       ]
     ],
-    "scopeNote": "Paper 1 covers Study Guide Part 2, confirmed by the module coordinator. For lectures 43–44, use the 2026–27 male reproductive physiology update."
+    "scopeNote": "Paper 1 covers Study Guide Part 2, confirmed by the module coordinator. For lectures 43–44, use the 2026–27 male reproductive physiology update.",
+    "assessmentNumber": 2
   },
   {
     "id": "uro-2",
@@ -862,7 +883,8 @@ const EXAMS = [
                 "book": 1,
                 "pages": "137–146"
               }
-            ]
+            ],
+            "assessmentDetail": "Part 1 listed"
           },
           {
             "number": "20",
@@ -874,7 +896,8 @@ const EXAMS = [
                 "book": 1,
                 "pages": "157–167"
               }
-            ]
+            ],
+            "assessmentExcluded": true
           },
           {
             "number": "26",
@@ -886,7 +909,8 @@ const EXAMS = [
                 "book": 1,
                 "pages": "168–172"
               }
-            ]
+            ],
+            "assessmentExcluded": true
           },
           {
             "number": "27",
@@ -898,7 +922,8 @@ const EXAMS = [
                 "book": 1,
                 "pages": "168–172"
               }
-            ]
+            ],
+            "assessmentExcluded": true
           },
           {
             "number": "30",
@@ -910,7 +935,8 @@ const EXAMS = [
                 "book": 1,
                 "pages": "173–179"
               }
-            ]
+            ],
+            "assessmentExcluded": true
           }
         ]
       },
@@ -927,7 +953,8 @@ const EXAMS = [
                 "book": 1,
                 "pages": "212–216"
               }
-            ]
+            ],
+            "assessmentExcluded": true
           },
           {
             "number": "23",
@@ -987,7 +1014,8 @@ const EXAMS = [
                 "book": 1,
                 "pages": "240–246"
               }
-            ]
+            ],
+            "assessmentExcluded": true
           },
           {
             "number": "41",
@@ -999,7 +1027,8 @@ const EXAMS = [
                 "book": 1,
                 "pages": "247–251"
               }
-            ]
+            ],
+            "assessmentExcluded": true
           },
           {
             "number": "42",
@@ -1011,7 +1040,8 @@ const EXAMS = [
                 "book": 1,
                 "pages": "252–257"
               }
-            ]
+            ],
+            "assessmentExcluded": true
           }
         ]
       },
@@ -1064,7 +1094,8 @@ const EXAMS = [
                 "book": 1,
                 "pages": "258–266"
               }
-            ]
+            ],
+            "assessmentExcluded": true
           }
         ]
       },
@@ -1081,7 +1112,8 @@ const EXAMS = [
                 "book": 1,
                 "pages": "196–205"
               }
-            ]
+            ],
+            "assessmentExcluded": true
           },
           {
             "number": "32",
@@ -1093,7 +1125,8 @@ const EXAMS = [
                 "book": 1,
                 "pages": "196–205"
               }
-            ]
+            ],
+            "assessmentExcluded": true
           },
           {
             "number": "33",
@@ -1105,7 +1138,8 @@ const EXAMS = [
                 "book": 1,
                 "pages": "190–195"
               }
-            ]
+            ],
+            "assessmentExcluded": true
           }
         ]
       },
@@ -1115,12 +1149,14 @@ const EXAMS = [
           {
             "number": "C5",
             "title": "Acute kidney injury",
-            "subject": "Clinical"
+            "subject": "Clinical",
+            "assessmentExcluded": true
           },
           {
             "number": "C6",
             "title": "Chronic kidney disease",
-            "subject": "Clinical"
+            "subject": "Clinical",
+            "assessmentExcluded": true
           },
           {
             "number": "C2",
@@ -1140,7 +1176,8 @@ const EXAMS = [
         "2027-01-04T11:15:00+02:00"
       ]
     ],
-    "scopeNote": "Paper 2 covers Study Guide Part 1, confirmed by the module coordinator."
+    "scopeNote": "Paper 2 covers Study Guide Part 1, confirmed by the module coordinator.",
+    "assessmentNumber": 1
   },
   {
     "id": "git-1",
