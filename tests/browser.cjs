@@ -242,7 +242,9 @@ async function main() {
     await page.getByRole("button", { name: "Progress backup" }).click();
     const downloading = page.waitForEvent("download");
     await page.getByRole("button", { name: "Download backup" }).click();
-    const saved = JSON.parse(await fs.readFile(await (await downloading).path(), "utf8"));
+    const exported = await fs.readFile(await (await downloading).path());
+    const saved = JSON.parse(exported);
+    assert.match(await page.locator("#backup-status").innerText(), /4 lecture checkmarks/);
     assert.equal(saved.session, 2);
     assert.equal(saved.marks["MGL-3"]["git-final-2"], "5.60");
     assert.deepEqual(saved.completed, { "uro-1/39": true, "uro-1/39/anki": true, "uro-2/C1": true, "research/7": true, "git-2/46": true, "git-2/46/cards": true });
@@ -317,6 +319,46 @@ async function main() {
     await mobile.getByLabel("Final — Paper 1").fill("36");
     await mobile.getByLabel("Final — Paper 2").fill("5,6");
     assert.match(await mobile.locator("#marks-gate").innerText(), /Requirement met/);
+
+    // Transfer the actual Chromium download to a fresh browser profile on a different paper.
+    const laptop = await safari.newPage();
+    laptop.setDefaultTimeout(7000);
+    await laptop.goto(base + "#medical-ethics");
+    await laptop.locator("#search").fill("not-visible");
+    await laptop.getByRole("button", { name: "Progress backup" }).click();
+    const fileInput = laptop.locator("#backup-file");
+    const replace = laptop.getByRole("button", { name: "Replace current progress" });
+    const putBackup = buffer => fileInput.setInputFiles({ name: "backup.json", mimeType: "application/json", buffer });
+    const blankBackup = Buffer.from(JSON.stringify({ version: 1, completed: {}, boxes: {}, session: 1, marks: {} }));
+    await laptop.getByRole("button", { name: "Download backup" }).click();
+    assert.match(await laptop.locator("#backup-status").innerText(), /No progress to download/);
+    await putBackup(Buffer.from("{"));
+    await laptop.getByText(/not a valid Study Tracker backup/).waitFor();
+    assert.equal(await replace.isVisible(), false);
+    await putBackup(blankBackup);
+    await laptop.getByText(/This backup has no saved progress/).waitFor();
+    assert.equal(await replace.isVisible(), false);
+    await putBackup(exported);
+    await replace.waitFor();
+    assert.match(await laptop.locator("#restore-summary").innerText(), /Urogenital 1: 2.*GIT 1: 1.*Research: 1/);
+    assert.equal(await laptop.locator("#overall-count").innerText(), "0 / 201");
+    await replace.click();
+    assert.match(await laptop.locator("#backup-status").innerText(), /Backup restored\. 4 lecture checkmarks/);
+    await laptop.getByRole("button", { name: "View Urogenital 1 checklist" }).click();
+    assert.equal(await laptop.locator("#search").inputValue(), "");
+    assert.equal(await laptop.locator(first).isChecked(), true);
+    assert.equal(await laptop.locator('[data-check="uro-1/39/anki"]').isChecked(), true);
+    assert.equal(await laptop.locator("#session-toggle").innerText(), "Session 2");
+    await laptop.getByRole("button", { name: "Progress backup" }).click();
+    await putBackup(blankBackup);
+    await laptop.getByText(/This backup has no saved progress/).waitFor();
+    assert.equal(await replace.isVisible(), false);
+    await laptop.reload();
+    assert.equal(await laptop.locator(first).isChecked(), true);
+    assert.equal(await laptop.locator("#overall-count").innerText(), "4 / 201");
+    await laptop.getByRole("button", { name: "Marks calculator" }).click();
+    await laptop.getByRole("button", { name: "GIT", exact: true }).click();
+    assert.equal(await laptop.getByLabel("Final — Paper 2").inputValue(), "5.60");
     await safari.close();
     safari = null;
 

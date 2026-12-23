@@ -156,6 +156,7 @@
       <form method="dialog"><button class="close" aria-label="Close progress backup">×</button></form>
     </header>
     <p>Checkmarks, custom boxes, marks and session choice stay in this browser. Download a copy before clearing browser data or switching devices.</p>
+    <p id="backup-contents"></p>
     <div class="backup-actions">
       <button class="primary" id="export-progress" type="button">Download backup</button>
       <button class="secondary" id="import-progress" type="button">Restore from backup</button>
@@ -166,6 +167,7 @@
       <button class="primary" id="confirm-restore" type="button">Replace current progress</button>
     </div>
     <p id="backup-status" role="status" hidden></p>
+    <button class="secondary" id="view-restored-checklist" type="button" hidden></button>
   </dialog>
   <dialog id="marks-dialog" aria-labelledby="marks-title">
     <header class="dialog-heading">

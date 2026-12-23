@@ -20,6 +20,7 @@ let unreadableSave = false;
 let offlineReady = false;
 let editingBox = null;
 let pendingRestore = null;
+let restoreRequest = 0;
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -551,15 +552,50 @@ function backupMessage(message, error = false) {
   status.dataset.error = String(error);
 }
 
-byId("backup-open").addEventListener("click", () => {
+function backupDetails(state) {
+  const papers = checklistExams.map(exam => ({ exam, count: entriesByExam.get(exam.id)
+    .filter(entry => state.completed[keyFor(exam, entry)] === true).length })).filter(paper => paper.count);
+  const checkmarks = papers.reduce((total, paper) => total + paper.count, 0);
+  const customCheckmarks = Object.keys(state.completed).filter(key => key.split("/").length === 3).length;
+  const olderCheckmarks = Object.keys(state.completed).length - checkmarks - customCheckmarks;
+  const boxes = Object.values(state.boxes).reduce((total, group) => total + group.length, 0);
+  const marks = Object.values(state.marks).reduce((total, scores) => total + Object.keys(scores).length, 0);
+  const completed = [`${checkmarks} lecture checkmarks`, `${boxes} custom boxes`, `${customCheckmarks} custom checkmarks`,
+    `${marks} mark entries`, `Session ${state.session}`];
+  if (olderCheckmarks) completed.push(`${olderCheckmarks} checkmarks for items outside the current checklist`);
+  const paperCounts = papers.map(({ exam, count }) => `${exam.name}: ${count}`).join(", ");
+  return {
+    text: `${completed.join(" · ")}.${paperCounts ? ` Checked lectures by exam: ${paperCounts}.` : ""}`,
+    empty: !checkmarks && !customCheckmarks && !olderCheckmarks && !boxes && !marks && state.session === 1,
+    exam: papers.find(paper => paper.exam === selected)?.exam ?? papers[0]?.exam,
+  };
+}
+
+function resetRestore() {
+  restoreRequest++;
   pendingRestore = null;
   byId("restore-review").hidden = true;
+  byId("view-restored-checklist").hidden = true;
   backupMessage("");
+}
+
+byId("backup-open").addEventListener("click", () => {
+  resetRestore();
+  if (storageAvailable) readSavedProgress();
+  const details = backupDetails(progress);
+  byId("backup-contents").textContent = details.empty
+    ? "This browser has no saved progress to back up. Open the tracker in the browser where you checked off lectures or entered marks."
+    : `Saved in this browser: ${details.text}`;
   byId("backup-dialog").showModal();
 });
 
 byId("export-progress").addEventListener("click", () => {
   if (storageAvailable) readSavedProgress();
+  const details = backupDetails(progress);
+  if (details.empty) {
+    backupMessage("No progress to download from this browser. Open the tracker in the browser where your progress is visible.", true);
+    return;
+  }
   const blob = new Blob([JSON.stringify(progress, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const link = element("a");
@@ -569,7 +605,7 @@ byId("export-progress").addEventListener("click", () => {
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 30000);
-  backupMessage("Backup download requested. Keep the file to restore your checkmarks.");
+  backupMessage(`Backup download requested. The file contains ${details.text}`);
 });
 
 byId("import-progress").addEventListener("click", () => byId("backup-file").click());
@@ -577,29 +613,48 @@ byId("backup-file").addEventListener("change", async event => {
   const file = event.target.files[0];
   event.target.value = "";
   if (!file) return;
-  pendingRestore = null;
-  byId("restore-review").hidden = true;
-  backupMessage("");
+  resetRestore();
+  const request = restoreRequest;
   try {
     const restored = parseProgress(await file.text());
+    if (request !== restoreRequest || !byId("backup-dialog").open) return;
+    const details = backupDetails(restored);
+    if (details.empty) {
+      backupMessage("This backup has no saved progress. Download a fresh backup from the browser where your progress is visible.", true);
+      return;
+    }
     pendingRestore = restored;
-    const checkmarks = Object.keys(restored.completed).length;
-    byId("restore-summary").textContent = `This backup contains ${checkmarks} checkmarks. Restoring it replaces this browser’s checklist progress, custom boxes, session choice and marks.`;
+    byId("restore-summary").textContent = `This file contains ${details.text} Restoring replaces the progress in this browser.`;
     byId("restore-review").hidden = false;
   } catch {
-    backupMessage("This file is not a valid Study Tracker backup. Choose a JSON backup downloaded from this site.", true);
+    if (request !== restoreRequest || !byId("backup-dialog").open) return;
+    backupMessage("This file is not a valid Study Tracker backup. Choose the JSON file you downloaded from the tracker.", true);
   }
 });
 
 byId("confirm-restore").addEventListener("click", () => {
   if (!pendingRestore) return;
   saveProgress(() => { progress = pendingRestore; }, { restoring: true });
-  pendingRestore = null;
-  byId("restore-review").hidden = true;
-  renderLectures();
-  updateOverview();
-  backupMessage(storageAvailable ? "Backup restored." : "Backup loaded for this visit. Browser storage is unavailable.", !storageAvailable);
-  byId("import-progress").focus();
+  resetRestore();
+  selectExam(selected);
+  const details = backupDetails(progress);
+  byId("backup-contents").textContent = "";
+  const outcome = storageAvailable ? "Backup restored." : "Backup loaded for this visit. Browser storage is unavailable.";
+  backupMessage(`${outcome} ${details.text}`, !storageAvailable);
+  const view = byId("view-restored-checklist");
+  if (details.exam) {
+    view.textContent = `View ${details.exam.name} checklist`;
+    view.dataset.exam = details.exam.id;
+    view.hidden = false;
+    view.focus();
+  } else {
+    byId("import-progress").focus();
+  }
+});
+
+byId("view-restored-checklist").addEventListener("click", event => {
+  byId("backup-dialog").close();
+  openChecklist(examsById.get(event.currentTarget.dataset.exam));
 });
 
 const sessionToggle = byId("session-toggle");
