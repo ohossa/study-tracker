@@ -1,4 +1,4 @@
-// ASU.codes marksRules.ts, revision 60db268c0c38aa3efc054f572ba78dedf39547c0.
+// ASU.codes marksRules.ts, revision 5fe1b9967c1bf35ed4d0a742262898675c12b1b4.
 const MARKS_PRESETS = [
   {
     "id": "MUG-3",
@@ -32,12 +32,12 @@ const MARKS_PRESETS = [
       {
         "id": "mug-final-1",
         "name": "Final — Paper 1",
-        "max": 30
+        "max": 40
       },
       {
         "id": "mug-final-2",
         "name": "Final — Paper 2",
-        "max": 50
+        "max": 40
       }
     ],
     "boundaries": {
