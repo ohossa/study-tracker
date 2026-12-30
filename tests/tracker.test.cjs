@@ -46,7 +46,7 @@ test("both Cairo windows match the timetable for each exam", () => {
 });
 
 test("ASU.codes preset sections, grade thresholds and final gates match", () => {
-  assert.deepEqual(uro.sections.map(section => section.max), [25, 25, 50, 10, 10, 30, 50]);
+  assert.deepEqual(uro.sections.map(section => section.max), [25, 25, 50, 10, 10, 40, 40]);
   assert.deepEqual(git.sections.map(section => section.max), [34, 34, 58, 20, 10, 36, 68]);
   assert.deepEqual(uro.boundaries, { A: 170, B: 150, C: 130, D: 120 });
   assert.deepEqual(git.boundaries, { A: 221, B: 195, C: 169, D: 156 });
@@ -61,12 +61,14 @@ test("exact final thresholds pass and one cent below fails even at passing overa
     const [paper1, paper2] = preset.finalPass.sectionIds;
     const maxPaper1 = preset.sections.find(section => section.id === paper1).max;
     const scores = Object.fromEntries(preset.sections.map(section => [section.id, String(section.max)]));
-    scores[paper2] = (preset.finalPass.minimum - maxPaper1 - .01).toFixed(2);
+    const paper1Score = Math.min(maxPaper1, preset.finalPass.minimum - 1);
+    scores[paper1] = String(paper1Score);
+    scores[paper2] = (preset.finalPass.minimum - paper1Score - .01).toFixed(2);
     const below = evaluateMarks(preset, scores);
     assert.equal(below.gate, "failed");
     assert.equal(below.potential, "Fail");
     assert.ok(below.entered >= preset.boundaries.D * 100);
-    scores[paper2] = (preset.finalPass.minimum - maxPaper1).toFixed(2);
+    scores[paper2] = (preset.finalPass.minimum - paper1Score).toFixed(2);
     assert.equal(evaluateMarks(preset, scores).gate, "passed");
   }
   assert.equal(evaluateMarks(uro, { "mug-final-1": "30", "mug-final-2": "2" }).guaranteed, "Fail");
