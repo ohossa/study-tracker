@@ -883,8 +883,7 @@ const EXAMS = [
                 "book": 1,
                 "pages": "137–146"
               }
-            ],
-            "assessmentDetail": "Part 1 listed"
+            ]
           },
           {
             "number": "20",
@@ -953,8 +952,7 @@ const EXAMS = [
                 "book": 1,
                 "pages": "212–216"
               }
-            ],
-            "assessmentExcluded": true
+            ]
           },
           {
             "number": "23",
@@ -1040,8 +1038,7 @@ const EXAMS = [
                 "book": 1,
                 "pages": "252–257"
               }
-            ],
-            "assessmentExcluded": true
+            ]
           }
         ]
       },
@@ -1112,8 +1109,7 @@ const EXAMS = [
                 "book": 1,
                 "pages": "196–205"
               }
-            ],
-            "assessmentExcluded": true
+            ]
           },
           {
             "number": "32",
@@ -1125,8 +1121,7 @@ const EXAMS = [
                 "book": 1,
                 "pages": "196–205"
               }
-            ],
-            "assessmentExcluded": true
+            ]
           },
           {
             "number": "33",
@@ -1138,8 +1133,7 @@ const EXAMS = [
                 "book": 1,
                 "pages": "190–195"
               }
-            ],
-            "assessmentExcluded": true
+            ]
           }
         ]
       },
@@ -1149,14 +1143,12 @@ const EXAMS = [
           {
             "number": "C5",
             "title": "Acute kidney injury",
-            "subject": "Clinical",
-            "assessmentExcluded": true
+            "subject": "Clinical"
           },
           {
             "number": "C6",
             "title": "Chronic kidney disease",
-            "subject": "Clinical",
-            "assessmentExcluded": true
+            "subject": "Clinical"
           },
           {
             "number": "C2",

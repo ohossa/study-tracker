@@ -138,8 +138,8 @@ test("GIT cross-volume readings and Urogenital study-guide assignments remain vi
 test("Final 2 highlights the rows absent from the Assessment 1 checklist", () => {
   const rows = exams[1].sections.flatMap(section => section.entries);
   assert.deepEqual(rows.filter(row => row.assessmentExcluded).map(row => row.number),
-    ["20", "26", "27", "30", "22", "38", "41", "42", "47", "31", "32", "33", "C5", "C6"]);
-  assert.deepEqual(rows.filter(row => row.assessmentDetail === "Part 1 listed").map(row => row.number), ["19"]);
+    ["20", "26", "27", "30", "38", "41", "47"]);
+  assert.deepEqual(rows.filter(row => row.assessmentDetail).map(row => row.number), []);
   // Lecture 36 corresponds to Systemic Diseases. Clinical UTI is listed separately from microbiology UTI.
   for (const number of ["36", "34", "C2"]) assert.equal(rows.find(row => row.number === number).assessmentExcluded, undefined);
   assert.equal(exams[1].assessmentNumber, 1);
