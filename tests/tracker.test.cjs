@@ -46,7 +46,7 @@ test("both Cairo windows match the timetable for each exam", () => {
 });
 
 test("ASU.codes preset sections, grade thresholds and final gates match", () => {
-  assert.deepEqual(uro.sections.map(section => section.max), [25, 25, 50, 10, 10, 40, 40]);
+  assert.deepEqual(uro.sections.map(section => section.max), [25, 25, 50, 10, 10, 45, 35]);
   assert.deepEqual(git.sections.map(section => section.max), [34, 34, 58, 20, 10, 36, 68]);
   assert.deepEqual(uro.boundaries, { A: 170, B: 150, C: 130, D: 120 });
   assert.deepEqual(git.boundaries, { A: 221, B: 195, C: 169, D: 156 });
@@ -94,6 +94,8 @@ test("valid decimal scores use exact arithmetic and invalid input is identified"
     assert.equal(scoreInCents(raw, 36), null);
   }
   assert.deepEqual(evaluateMarks(git, { "git-final-1": "37" }).invalid, ["git-final-1"]);
+  assert.equal(evaluateMarks(uro, { "mug-final-1": "45", "mug-final-2": "35" }).finalEarned, 8000);
+  assert.deepEqual(evaluateMarks(uro, { "mug-final-2": "35.01" }).invalid, ["mug-final-2"]);
 });
 
 test("the share metadata points at a real image with the declared size", () => {

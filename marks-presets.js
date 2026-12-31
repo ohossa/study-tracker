@@ -32,12 +32,12 @@ const MARKS_PRESETS = [
       {
         "id": "mug-final-1",
         "name": "Final — Paper 1",
-        "max": 40
+        "max": 45
       },
       {
         "id": "mug-final-2",
         "name": "Final — Paper 2",
-        "max": 40
+        "max": 35
       }
     ],
     "boundaries": {
